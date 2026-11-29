@@ -255,12 +255,13 @@ The resulting filtered data will then be outputted as `message::input::Sensors` 
 
 Reads from a microphone using ALSA, passes it through a Cooley-Tukey FFT, into a band-pass filter to filter out frequencies that aren't whistles.
 After a certain number of consecutive detections above a threshold, it is assumed a whistle event has triggered; it emits a `message::input::Whistle` message.
-The system also has a cool-down between allowed Whistle events, as well as a timer between module configuration and the first allowed Whistle event - this is because NUsense's beep likes to trigger this module.
+The system also has a cool-down between allowed Whistle events, as well as a timer between module configuration and the first allowed Whistle event.
+If the log level is set to `DEBUG`, it will also output a confidence/time graph to PlotJuggler: this is very helpful to debug the band-pass filter roll-off frequencies and power filters.
 
 ### Usage
 
-When installed, it expects a USB microphone connected to the NUgus. Not having this microphone is not fatal, however.
-This device is connected to ALSA as `plughw:0,0`. To find ALSA's list of inputs on the system, run `aplay -l` (this depends on having `alsa-utils`)
+When installed, it expects a USB microphone, which the one in the head of the K1 is. Not having this microphone is not fatal, however.
+This device is connected to ALSA as `plughw:0,0` in the K1. To find ALSA's list of inputs on the system, run `aplay -l` (this depends on having `alsa-utils`)
 
 ### Consumes
 
@@ -268,4 +269,5 @@ This device is connected to ALSA as `plughw:0,0`. To find ALSA's list of inputs 
 
 ### Emits
 
-- `messages::input::Whistle` with it's confidence of the whistle event and timestamp.
+- `messages::input::Whistle` with it's confidence of the whistle event and timestamp, when it believes a Whistle event has occurred.
+- `Whistle/confidence` to PlotJuggler if Log Level is set to `DEBUG`
