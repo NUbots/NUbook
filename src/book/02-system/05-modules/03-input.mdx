@@ -311,13 +311,22 @@ which the labelled dataset was obtained):
 4. Compute the fraction of total spectral power that falls in the configurable
    whistle frequency band (default 2–4.5 kHz).
 5. Require `confirm_frames` consecutive windows above `band_ratio_threshold` before
-   emitting, and enforce a `cooldown_ms` gap between successive events.
+   emitting, and enforce a `cooldown_ms` gap between successive events. No whistle
+   is emitted for a short period after the module is configured.
+
+If the log level is set to `DEBUG`, a confidence-over-time graph is also sent to
+PlotJuggler, which is very helpful for tuning the band-pass roll-off frequencies
+and power thresholds.
 
 ### Usage
 
 Add the module to a role file and tune `WhistleDetection.yaml` for the deployment
 environment (primarily `band_ratio_threshold` and `min_band_energy`, which depend
 on microphone gain and background noise level).
+
+The module expects a USB microphone, such as the one in the K1's head, which ALSA
+exposes as `plughw:0,0`. A missing microphone is not fatal. To list ALSA's capture
+devices, run `arecord -l` (from `alsa-utils`).
 
 ### Consumes
 
@@ -327,6 +336,7 @@ Nothing — audio is read directly from the ALSA device.
 
 - `message::input::Whistle` — fired once per confirmed whistle with a timestamp
   and a confidence value in [0, 1].
+- `Whistle/confidence` to PlotJuggler when the log level is `DEBUG`.
 
 ### Dependencies
 
