@@ -31,7 +31,7 @@ Include this module to allow the robot to estimate the balls position and veloci
 
 ### Description
 
-A localisation method for estimating the where the field is in world space, which relies on field line points and field line intersections using non-linear optimisation.
+`FieldLocalisationNLopt` estimates the field pose in world space. It fits observed field line points and intersections to the field map using non-linear optimisation.
 
 #### Optimisation Setup
 
@@ -135,6 +135,39 @@ Include this module to allow the robot to estimate where the field is in world s
 
 - `Eigen`
 - `utility::math::stats::MultivariateNormal` Utility for sampling from a multivariate normal distribution
+
+## FieldLocalisationSRIF
+
+### Description
+
+`FieldLocalisationSRIF` estimates the torso pose in the field frame and its uncertainty using a [square-root information filter](/system/subsystems/localisation#square-root-information-filter-srif). It combines field landmarks, inertial measurements, odometry and kinematic torso height to produce a planar transform from world to field coordinates.
+
+### Usage
+
+Include `localisation::FieldLocalisationSRIF` in a role with the field description, sensors and YOLO vision pipeline. This is the default in the RoboCup and NUSim RoboCup roles. Configure sensor noise, landmark matching and process noise in `FieldLocalisationSRIF.yaml`.
+
+To reinitialise, place the robot on its own sideline and emit `ResetFieldLocalisation`. The module waits for enough landmark matches to estimate the pose.
+
+### Consumes
+
+- `message::support::FieldDescription` supplies the field dimensions used to build the landmark map.
+- `message::input::Sensors` supplies the odometry transform (`Htw`), torso velocity (`vTw`), accelerometer and gyroscope readings.
+- `message::vision::BoundingBoxes` triggers the update and supplies the capture timestamp, camera transform (`Hcw`) and detections.
+- `message::behaviour::state::Stability` controls fall handling. Without this optional message, the module assumes the robot is upright.
+- `message::localisation::ResetFieldLocalisation` clears the estimate and buffered sensor samples.
+- `message::localisation::GroundTruthMode` suspends localisation while NUSim supplies ground truth. The filter reinitialises when vision resumes.
+
+### Emits
+
+- `message::localisation::Field` contains the planar world-to-field transform (`Hfw`), a single pose hypothesis, the covariance of $x$, $y$ and yaw, and the `localised` flag. `uncertainty` is the trace of the covariance. `cost` is the mean angular error of the matched landmark rays in radians, or zero if there are no matches.
+- At `DEBUG` level, NUsight graphs show the pose, uncertainty, cost and number of landmark matches.
+
+### Dependencies
+
+- `utility::gaussian_filtering` provides the Gaussian representation, prediction and measurement updates, and trust-region optimiser.
+- `utility::math::euler` and `utility::math::quaternion` provide rotation conversions and quaternion kinematics.
+- `Eigen` provides linear algebra operations.
+- `autodiff` computes derivatives of the measurement log-likelihoods.
 
 ## Mocap
 

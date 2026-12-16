@@ -8,7 +8,7 @@ authors:
   - Mithun Sivanesan (@ZeoNyph)
 ---
 
-Localisation is the process of estimating the position and orientation of the robot relative to the soccer field. The NUbots codebase uses a Particle Filter approach to estimate the robot's position and orientation relative to the soccer field.
+Localisation estimates the robot's position and orientation relative to the soccer field. NUbots currently uses a square-root information filter (SRIF) for this but has previously used non-linear optimisation ([NLopt](/system/modules/localisation/#fieldlocalisationnlopt)).
 
 For a description of commonly used spaces relevant for localisation, see the [Mathematics Page](/system/foundations/mathematics#reference-frames).
 
@@ -19,38 +19,108 @@ For a description of commonly used spaces relevant for localisation, see the [Ma
 
 </Grid>
 
-### Particle Filter Localisation
+### Square-Root Information Filter (SRIF)
 
-The `FieldLocalisation` module is a primary component of the NUbots localisation system. It uses a Particle Filter approach to estimate the robot's position and orientation relative to the soccer field. See notebook [Particle Filter Localisation](https://colab.research.google.com/drive/1AoGZAFa_8mG1jQAniV1q8bGZsMQnErzl?usp=sharing) for more details on Monte-Carlo localisation.
+[`FieldLocalisationSRIF`](/system/modules/localisation/#fieldlocalisationsrif) estimates torso pose, velocities and sensor biases as a single Gaussian. At startup and after a reset, a grid search initialises the pose from field landmarks. The filter predicts motion from the estimated velocities and corrects the state with sensor and landmark measurements.
 
-#### Initialisation
+#### State and Uncertainty
 
-At initialisation, n particles are sampled from a multivariate normal distributions on either side of the field facing towards the centre, to produce initial hypothesis' of the robots starting position. For example, a visual illustration of 20 particles being initialised around the centre of the field is shown below.
-![Initialisation](./images/init.png 'Initialisation')
+The filter represents the robot's state with a single Gaussian. Its 18 components describe:
 
-Additionally, a discretised field line distance map is pre-computed at startup which encodes the minimum distance to an occupied cell (field line). An example of a field line map is shown below.
+- The torso's position $\mathbf{r}$ in the field frame (3) and orientation as a quaternion $q$ (4). A quaternion lets the filter track the torso through a fall, even when the pitch passes through 90°.
+- Linear velocity $\mathbf{v}$ and angular velocity $\boldsymbol{\omega}$ in the torso frame (3 each).
+- Gyroscope bias $\mathbf{b}_g$ (3) and camera mount roll and pitch offsets (2). Estimating these helps account for heading drift and systematic errors in landmark directions.
 
-![Field Line Map](./images/field_line_map.png 'Field Line Map')
-
-#### Measurement Update
-
-The measurement update involves weighting each particle. The general idea is to weight particles higher if field line point observations are closer to field lines. For each particle, the field line point observations are projected onto the field plane (using Odometry) and mapped into an index in the field line distance map. The weight of the particle is then calculated using simple inverse function:
+For a Gaussian with mean $\mu$ and covariance $P$, the **information matrix** is $P^{-1}$. The filter stores an upper triangular matrix $\Xi$ and a vector $\nu$ such that
 
 $$
-W_n = 1/(\delta + \epsilon)
+\Xi^\top \Xi = P^{-1}, \qquad \Xi \mu = \nu.
 $$
 
-where $W_n$ is the weight of the $n$th particle, $\delta = \sum_{i=1}^{k} (\delta_i)^2$ is the total sum of distance values squared obtained from the map for all field line point observations, and $\epsilon$ is machine epsilon to prevent numerical issues.
+This is the **square-root information form**. The filter can recover the mean by solving a triangular system. The squared length of $\Xi \mathbf{x} - \nu$ measures how far a candidate state $\mathbf{x}$ lies from the mean, penalising changes more strongly in directions where the filter is more certain.
 
-#### Time Update
+#### Initialisation and Resets
 
-Since the latest Odometry information is used within the measurement update, the time update does not directly involve propagating particles forward in time using any motion model. Instead, the time update involves simply adding noise to the particles to simulate the uncertainty in the robot's motion and resampling the particles.
+The module builds a map of goal posts and L, T and X field line intersections from `FieldDescription`. For each usable frame, it searches a coarse grid of positions and headings. It takes torso height, roll and pitch from the gravity-aligned kinematic model. It selects the candidate with the highest landmark likelihood among those with enough matches. If none qualify, it tries again on the next frame.
 
-Resampling refines the set of particles in Particle Filter localisation based on their calculated weights.
+Rotating the field by 180° leaves the landmark layout unchanged. Two poses can therefore explain the same observations equally well. The filter chooses the pose such that we always start in **our own half** (positive $x$).
 
-1. **Normalise Weights**: Particle weights are adjusted so their sum is 1, ensuring each represents its proportional likelihood.
+`ResetFieldLocalisation` discards the estimate, resets odometry and triggers a new search. A reset near halfway can produce a pose rotated 180° about the field centre. Landmarks alone cannot resolve that ambiguity. Localisation should never be reset when the robot is in the opponents half of the field.
 
-2. **Particle Selection**: Using the normalised weights, particles are probabilistically chosen. The original set of particles is replaced with the newly resampled set, now skewed towards more likely positions and orientations of the robot.
+#### Prediction Update
 
-Below is after a few iterations of the filter after the measurement update and resampling is shown below
-![After Measurement Update](./images/resample.png 'After Measurement Update and Resampling')
+The process model integrates rigid-body motion to the capture time of the next vision frame. Let $R_{ft}(q)$ rotate a vector from the torso frame into the field frame. The position and orientation evolve according to
+
+$$
+\dot{\mathbf{r}} = R_{ft}(q)\mathbf{v}, \qquad
+\dot{q} = \tfrac{1}{2} q \otimes (0,\boldsymbol{\omega}),
+$$
+
+where $\otimes$ denotes quaternion multiplication. The rotation in the first equation accounts for the changing direction of travel as the torso turns.
+
+The model treats the velocities and biases as random walks. Their predicted means stay constant between measurements, while process noise increases their uncertainty. Uncertainty in velocity propagates into the pose as the filter integrates motion. The model also adds process noise directly to the pose to account for drift.
+
+#### Measurement Updates
+
+Each measurement updates the Gaussian in turn. For a measurement $\mathbf{z}$ with likelihood $p(\mathbf{z}\mid\mathbf{x})$, the maximum a posteriori (MAP) estimate minimises
+
+$$
+J(\mathbf{x}) =
+\tfrac{1}{2}\lVert \Xi \mathbf{x} - \nu \rVert^2
+- \log p(\mathbf{z}\mid\mathbf{x}).
+$$
+
+The first term measures disagreement with the prior. The second measures disagreement with the observation. For independent Gaussian errors of standard deviation $\sigma$, the second term reduces to $\lVert \mathbf{z}-h(\mathbf{x})\rVert^2/(2\sigma^2)$ up to a constant, where $h$ predicts the measurement from the state.
+
+The module pairs each vision frame with the sensor sample closest to its capture time. Once initialised, it can update the velocities even when the frame has no detections. In that case it advances the prediction and skips the remaining updates. If no sensor sample is close enough, it only predicts.
+
+##### Gyroscope and Torso Velocity
+
+The gyroscope measures the sum of the torso angular velocity and gyroscope bias. The velocity update rotates `Sensors.vTw` from the world frame into the torso frame using $R_{tw}$, the rotation in `Htw`. The two measurement models are
+
+$$
+\mathbf{z}_g = \boldsymbol{\omega} + \mathbf{b}_g + \boldsymbol{\epsilon}_g,
+\qquad
+R_{tw}\mathbf{v}_{Tw} = \mathbf{v} + \boldsymbol{\epsilon}_v,
+$$
+
+where $\boldsymbol{\epsilon}_g$ and $\boldsymbol{\epsilon}_v$ represent measurement noise. Estimating gyroscope bias limits heading drift between landmark observations. While upright, the filter skips the velocity update if odometry supplies no valid velocity.
+
+##### Quaternion Norm
+
+A quaternion has four components but represents three rotational degrees of freedom. The filter applies a scalar measurement $\lVert q \rVert = 1$ to constrain the otherwise unobservable magnitude. It also normalises the mean quaternion after each prediction and measurement update.
+
+##### Field Landmarks
+
+The filter converts each usable YOLO detection into a unit ray in the camera frame. It uses the box centre for L, T and X intersections and the bottom centre for goal posts, where each post meets the ground. It discards detections below `min_confidence`.
+
+To predict the ray to a mapped landmark, the filter combines the torso pose, the camera pose relative to the torso and the estimated camera mount correction. It compares observed and predicted rays of the same landmark type. The maximum angle allowed between them grows with heading uncertainty, up to `gate_angle_max`. The filter greedily selects the most likely matches, using each detection and map landmark at most once.
+
+For match $j$, let $\mathbf{e}_j = \mathbf{u}_j - \hat{\mathbf{u}}_j(\mathbf{x})$ be the difference between the measured and predicted unit rays. The likelihood combines a Gaussian model for a correct match with a uniform distribution over the sphere for a false detection.
+
+$$
+p_j =
+\frac{w_j}{2\pi\sigma^2}
+\exp\left(-\frac{\lVert\mathbf{e}_j\rVert^2}{2\sigma^2}\right)
++ \frac{1-w_j}{4\pi}.
+$$
+
+YOLO confidence sets the probability $w_j$ that a detection is genuine. The angular noise $\sigma$ is set by `sigma_angular`. For a large residual, the uniform term dominates, so an incorrect match has little influence on the pose.
+
+The landmark update uses $-\sum_j \log p_j$ as the measurement term in $J$. A trust-region Newton solver finds a local minimum $\hat{\mathbf{x}}$. The filter approximates the posterior by a Gaussian with mean $\hat{\mathbf{x}}$ and covariance $P \approx [\nabla^2 J(\hat{\mathbf{x}})]^{-1}$. This is the Laplace approximation. Directions in which the cost rises steeply have smaller uncertainty.
+
+##### Gravity and Kinematic Height
+
+When the measured acceleration magnitude is close to $g$, the filter compares the accelerometer reading with the expected specific force $R_{ft}^{\top}(0,0,g)^{\top}$. This constrains roll and pitch. A rotation about the vertical axis leaves the gravity direction unchanged, so this measurement cannot correct yaw. The magnitude check allows updates while the robot is lying still and rejects free fall and large impacts.
+
+While the robot is upright, the filter compares the vertical component of $\mathbf{r}$ with the torso height calculated from the support leg. This measurement assumes the foot is on the ground.
+
+#### Falls and Getups
+
+When `Stability` reports a fall, the filter stops using kinematic height and replaces walking odometry with a zero-velocity measurement. This prevents the last walking velocity from carrying the estimate across the field while the robot lies still. The filter allows more motion during the fall and getup than when the robot is lying still. Gyroscope and landmark updates continue to track rotation. Getting up does not reset localisation.
+
+#### Interpreting the Estimate
+
+The module combines the estimated torso pose with odometry to produce `Hfw`, the planar transform from world to field coordinates. The `Field` message also includes the covariance of $x$, $y$ and yaw. The filter sets `localised` when both the combined position uncertainty and the yaw uncertainty fall below their configured thresholds.
+
+In the NUsight Localisation view, enable **Debug → Uncertainty** to see the three-standard-deviation ellipse around the robot. Its long axis shows the direction of greatest position uncertainty. A small ellipse can still appear at the wrong end of the field if the initial search chose the mirrored pose.
