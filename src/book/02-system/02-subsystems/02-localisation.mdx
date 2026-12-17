@@ -116,11 +116,11 @@ When the measured acceleration magnitude is close to $g$, the filter compares th
 
 While the robot is upright, the filter compares the vertical component of $\mathbf{r}$ with the torso height calculated from the support leg. This measurement assumes the foot is on the ground.
 
-#### Falls and Getups
+### Falls and Getups
 
 When `Stability` reports a fall, the filter stops using kinematic height and replaces walking odometry with a zero-velocity measurement. This prevents the last walking velocity from carrying the estimate across the field while the robot lies still. The filter allows more motion during the fall and getup than when the robot is lying still. Gyroscope and landmark updates continue to track rotation. Getting up does not reset localisation.
 
-#### Interpreting the Estimate
+### Interpreting the Estimate
 
 The module combines the estimated torso pose with odometry to produce `Hfw`, the planar transform from world to field coordinates. The `Field` message also includes the covariance of $x$, $y$ and yaw. The filter sets `localised` when both the combined position uncertainty and the yaw uncertainty fall below their configured thresholds.
 
