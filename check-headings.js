@@ -38,7 +38,17 @@ function checkFile(filePath, fix) {
     previousHeadingLevel: null,
   }
 
-  for (let index = 0; index < lines.length; index++) {
+  // Skip YAML frontmatter, otherwise its closing `---` reads as a setext heading
+  let startIndex = 0
+  if (lines[0] === '---') {
+    const frontmatterEnd = lines.indexOf('---', 1)
+    if (frontmatterEnd !== -1) {
+      startIndex = frontmatterEnd + 1
+      outputLines.push(...lines.slice(0, startIndex))
+    }
+  }
+
+  for (let index = startIndex; index < lines.length; index++) {
     const line = lines[index]
 
     const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/)
