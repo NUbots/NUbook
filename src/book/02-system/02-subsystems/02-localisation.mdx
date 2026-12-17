@@ -19,11 +19,11 @@ For a description of commonly used spaces relevant for localisation, see the [Ma
 
 </Grid>
 
-### Square-Root Information Filter (SRIF)
+## Square-Root Information Filter (SRIF)
 
 [`FieldLocalisationSRIF`](/system/modules/localisation/#fieldlocalisationsrif) estimates torso pose, velocities and sensor biases as a single Gaussian. At startup and after a reset, a grid search initialises the pose from field landmarks. The filter predicts motion from the estimated velocities and corrects the state with sensor and landmark measurements.
 
-#### State and Uncertainty
+### State and Uncertainty
 
 The filter represents the robot's state with a single Gaussian. Its 18 components describe:
 
@@ -39,7 +39,7 @@ $$
 
 This is the **square-root information form**. The filter can recover the mean by solving a triangular system. The squared length of $\Xi \mathbf{x} - \nu$ measures how far a candidate state $\mathbf{x}$ lies from the mean, penalising changes more strongly in directions where the filter is more certain.
 
-#### Initialisation and Resets
+### Initialisation and Resets
 
 The module builds a map of goal posts and L, T and X field line intersections from `FieldDescription`. For each usable frame, it searches a coarse grid of positions and headings. It takes torso height, roll and pitch from the gravity-aligned kinematic model. It selects the candidate with the highest landmark likelihood among those with enough matches. If none qualify, it tries again on the next frame.
 
@@ -47,7 +47,7 @@ Rotating the field by 180° leaves the landmark layout unchanged. Two poses can 
 
 `ResetFieldLocalisation` discards the estimate, resets odometry and triggers a new search. A reset near halfway can produce a pose rotated 180° about the field centre. Landmarks alone cannot resolve that ambiguity. Localisation should never be reset when the robot is in the opponents half of the field.
 
-#### Prediction Update
+### Prediction Update
 
 The process model integrates rigid-body motion to the capture time of the next vision frame. Let $R_{ft}(q)$ rotate a vector from the torso frame into the field frame. The position and orientation evolve according to
 
@@ -60,7 +60,7 @@ where $\otimes$ denotes quaternion multiplication. The rotation in the first equ
 
 The model treats the velocities and biases as random walks. Their predicted means stay constant between measurements, while process noise increases their uncertainty. Uncertainty in velocity propagates into the pose as the filter integrates motion. The model also adds process noise directly to the pose to account for drift.
 
-#### Measurement Updates
+### Measurement Updates
 
 Each measurement updates the Gaussian in turn. For a measurement $\mathbf{z}$ with likelihood $p(\mathbf{z}\mid\mathbf{x})$, the maximum a posteriori (MAP) estimate minimises
 
@@ -74,7 +74,7 @@ The first term measures disagreement with the prior. The second measures disagre
 
 The module pairs each vision frame with the sensor sample closest to its capture time. Once initialised, it can update the velocities even when the frame has no detections. In that case it advances the prediction and skips the remaining updates. If no sensor sample is close enough, it only predicts.
 
-##### Gyroscope and Torso Velocity
+#### Gyroscope and Torso Velocity
 
 The gyroscope measures the sum of the torso angular velocity and gyroscope bias. The velocity update rotates `Sensors.vTw` from the world frame into the torso frame using $R_{tw}$, the rotation in `Htw`. The two measurement models are
 
@@ -86,11 +86,11 @@ $$
 
 where $\boldsymbol{\epsilon}_g$ and $\boldsymbol{\epsilon}_v$ represent measurement noise. Estimating gyroscope bias limits heading drift between landmark observations. While upright, the filter skips the velocity update if odometry supplies no valid velocity.
 
-##### Quaternion Norm
+#### Quaternion Norm
 
 A quaternion has four components but represents three rotational degrees of freedom. The filter applies a scalar measurement $\lVert q \rVert = 1$ to constrain the otherwise unobservable magnitude. It also normalises the mean quaternion after each prediction and measurement update.
 
-##### Field Landmarks
+#### Field Landmarks
 
 The filter converts each usable YOLO detection into a unit ray in the camera frame. It uses the box centre for L, T and X intersections and the bottom centre for goal posts, where each post meets the ground. It discards detections below `min_confidence`.
 
@@ -109,7 +109,7 @@ YOLO confidence sets the probability $w_j$ that a detection is genuine. The angu
 
 The landmark update uses $-\sum_j \log p_j$ as the measurement term in $J$. A trust-region Newton solver finds a local minimum $\hat{\mathbf{x}}$. The filter approximates the posterior by a Gaussian with mean $\hat{\mathbf{x}}$ and covariance $P \approx [\nabla^2 J(\hat{\mathbf{x}})]^{-1}$. This is the Laplace approximation. Directions in which the cost rises steeply have smaller uncertainty.
 
-##### Gravity and Kinematic Height
+#### Gravity and Kinematic Height
 
 When the measured acceleration magnitude is close to $g$, the filter compares the accelerometer reading with the expected specific force $R_{ft}^{\top}(0,0,g)^{\top}$. This constrains roll and pitch. A rotation about the vertical axis leaves the gravity direction unchanged, so this measurement cannot correct yaw. The magnitude check allows updates while the robot is lying still and rejects free fall and large impacts.
 
