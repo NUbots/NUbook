@@ -125,9 +125,9 @@ function hitScore(title, text, terms) {
   return sentenceStart.test(text || '') ? 2 : 1
 }
 
-// Reorders results so those in the same chapter are together. Chapters are
-// ordered by their most relevant page. Within a chapter, pages are ordered by
-// their best hit (see hitScore), then by relevance.
+// Reorders results so those in the same chapter are together. Chapters, and
+// the pages within each chapter, are ordered by their best hit (see
+// hitScore), then by relevance.
 async function groupByChapter(results, terms) {
   const head = results.slice(0, MAX_GROUPED_RESULTS)
   const tail = results.slice(MAX_GROUPED_RESULTS)
@@ -148,9 +148,12 @@ async function groupByChapter(results, terms) {
     groups.get(chapter).push({ result, score })
   })
 
-  const grouped = [...groups.values()].flatMap((pages) =>
-    pages.sort((a, b) => b.score - a.score).map(({ result }) => result)
-  )
+  const bestScore = (pages) => Math.max(...pages.map(({ score }) => score))
+  const grouped = [...groups.values()]
+    .sort((a, b) => bestScore(b) - bestScore(a))
+    .flatMap((pages) =>
+      pages.sort((a, b) => b.score - a.score).map(({ result }) => result)
+    )
   return [...grouped, ...tail]
 }
 
@@ -297,7 +300,7 @@ function showFirstHighlight(results) {
       .slice(-CHARACTERS_BEFORE_HIGHLIGHT)
     if (kept.length < textBefore.length) {
       before.forEach((node) => node.remove())
-      mark.before(`…${kept}`)
+      mark.before(`… ${kept.trimStart()}`)
     }
   }
 }
@@ -320,8 +323,12 @@ function fitToLine(results) {
         last.nodeType === Node.TEXT_NODE
           ? last.textContent.replace(/\s*\S+\s*$/, '')
           : ''
-      if (shortened) last.textContent = shortened
-      else last.remove()
+      // Remove the node when there's no word left to take off its end
+      if (shortened && shortened !== last.textContent) {
+        last.textContent = shortened
+      } else {
+        last.remove()
+      }
     }
   }
 }
