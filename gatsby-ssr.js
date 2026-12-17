@@ -42,9 +42,7 @@ exports.onRenderBody = ({ setHeadComponents }) => {
       key='dark-mode-script'
       dangerouslySetInnerHTML={{ __html: script }}
     ></script>,
-    // Pagefind's search index and UI bundle are generated as a post-build
-    // step (see the `build` script), so they're loaded from the static
-    // output directory rather than bundled as an npm dependency.
+    // Pagefind's UI is generated with the search index after the build (see the `build` script), so it's loaded from the output
     <link
       key='pagefind-css'
       rel='stylesheet'

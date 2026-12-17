@@ -7,9 +7,8 @@ import * as style from './heading.module.css'
 export function createHeading(HeadingType) {
   const Heading = ({ children }) => {
     const [anchor, ...title] = children
+    // The id is on the heading itself so Pagefind can link search results to it
     return (
-      // The id is on the heading itself (offset below the fixed header with
-      // scroll-margin-top) so Pagefind can link search results to it
       <HeadingType
         id={anchor.props.href.replace('#', '')}
         className={style.heading}

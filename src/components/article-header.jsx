@@ -5,7 +5,6 @@ import { Link } from 'gatsby'
 const ArticleHeader = ({ section, chapter, title, description }) => (
   <div className='mb-6 article-header'>
     {(chapter || section) && (
-      // The breadcrumb isn't indexed for search, so it doesn't fill excerpts
       <div data-pagefind-ignore>
         {section && (
           <>

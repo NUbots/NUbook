@@ -1,0 +1,285 @@
+/* Styles for Pagefind's search UI, which is all global markup. Pagefind's styles use `:is(*, #\#)` chains to raise their specificity, so these use one more link to beat them. */
+:global {
+  /* The `html` selector beats Pagefind's defaults on `:root` and `[data-pf-theme='dark']` (set by gatsby-ssr.js and color-scheme-toggle.jsx) */
+  html:root {
+    --pf-font: theme('fontFamily.sans');
+    --pf-input-font-size: 1.125rem;
+    --pf-outline-focus: theme('colors.nubots.500');
+
+    /* DocSearch's magnifying glass */
+    --pf-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M14.386 14.386l4.0877 4.0877-4.0877-4.0877c-2.9418 2.9419-7.7115 2.9419-10.6533 0-2.9419-2.9418-2.9419-7.7115 0-10.6533 2.9418-2.9419 7.7115-2.9419 10.6533 0 2.9419 2.9418 2.9419 7.7115 0 10.6533z' stroke='black' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --nb-accent: theme('colors.nubots.700');
+    --nb-trigger-hover-bg: theme('colors.white');
+    --nb-trigger-hover-text: theme('colors.primary-muted');
+    --nb-trigger-hover-key-bg: rgba(0, 0, 0, 0.06);
+    --nb-trigger-hover-key-border: rgba(0, 0, 0, 0.12);
+    --nb-modal-bg: theme('colors.white');
+    --nb-input-bg: transparent;
+    --nb-hit-bg: theme('colors.white');
+    --nb-hit-border: theme('colors.gray.300');
+    --nb-hit-text: theme('colors.gray.800');
+    --nb-hit-muted: theme('colors.gray.500');
+    --nb-hit-icon: theme('colors.gray.500');
+    --nb-active-bg: theme('colors.nubots.700');
+    --nb-active-text: theme('colors.white');
+    --nb-active-muted: theme('colors.white');
+  }
+
+  html[data-pf-theme='dark'] {
+    --nb-accent: theme('colors.nubots.500');
+    --nb-trigger-hover-bg: theme('colors.gray.800');
+    --nb-trigger-hover-text: theme('colors.primary-muted-inverted');
+    --nb-trigger-hover-key-bg: rgba(255, 255, 255, 0.1);
+    --nb-trigger-hover-key-border: transparent;
+    --nb-modal-bg: theme('colors.gray.900');
+    --nb-input-bg: theme('colors.gray.800');
+    --nb-hit-bg: theme('colors.gray.800');
+    --nb-hit-border: transparent;
+    --nb-hit-text: theme('colors.primary-inverted');
+    --nb-hit-muted: theme('colors.primary-muted-inverted');
+    --nb-hit-icon: theme('colors.nubots.500');
+    --nb-active-bg: theme('colors.nubots.500');
+    --nb-active-text: theme('colors.primary');
+    --nb-active-muted: theme('colors.primary-muted');
+  }
+
+  /* The search bar sits on the dark header in both themes. `html` beats Pagefind's `display: inline-block`. */
+  html pagefind-modal-trigger {
+    display: block;
+    width: 100%;
+
+    --pf-input-height: 2.75rem;
+    --pf-background: rgba(255, 255, 255, 0.15);
+    --pf-text: theme('colors.primary-inverted');
+    --pf-text-muted: theme('colors.primary-muted-inverted');
+    --pf-text-secondary: theme('colors.primary-muted-inverted');
+    --pf-hover: rgba(255, 255, 255, 0.1);
+    --pf-border: transparent;
+    --pf-border-focus: transparent;
+    --pf-border-radius: 0.375rem;
+  }
+
+  :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) {
+    & .pf-trigger-btn {
+      font-family: var(--pf-font);
+      font-size: 1.125rem;
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    & .pf-trigger-btn:hover {
+      --pf-text-muted: var(--nb-trigger-hover-text);
+      --pf-text-secondary: var(--nb-trigger-hover-text);
+      --pf-hover: var(--nb-trigger-hover-key-bg);
+      --pf-border: var(--nb-trigger-hover-key-border);
+      background-color: var(--nb-trigger-hover-bg);
+    }
+
+    & .pf-trigger-text {
+      min-width: 0;
+      padding: 6px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    & .pf-trigger-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    & dialog.pf-modal {
+      background: var(--nb-modal-bg);
+    }
+
+    & .pf-modal-header {
+      border-bottom: none;
+    }
+
+    & .pf-modal-footer {
+      border-top: none;
+    }
+
+    & .pf-modal-header .pf-input {
+      height: 56px;
+      padding-inline-start: calc(12px + 24px + 8px);
+      background: var(--nb-input-bg);
+      border-radius: var(--pf-border-radius);
+    }
+
+    & .pf-modal-header .pf-input:focus-visible {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    & .pf-modal-header .pf-input-wrapper::before {
+      width: 24px;
+      height: 24px;
+      inset-inline-start: 12px;
+      background-color: var(--nb-accent);
+    }
+
+    /* DocSearch's X icon replaces the word "Clear", which stays (at zero size) as the button's accessible name */
+    & .pf-modal-header .pf-input-clear {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0;
+    }
+
+    & .pf-modal-header .pf-input-clear::before {
+      content: '';
+      width: 20px;
+      height: 20px;
+      background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 10l5.09-5.09L10 10l5.09 5.09L10 10zm0 0L4.91 4.91 10 10l-5.09 5.09L10 10z' stroke='black' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        0 0 / 100%;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 10l5.09-5.09L10 10l5.09 5.09L10 10zm0 0L4.91 4.91 10 10l-5.09 5.09L10 10z' stroke='black' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        0 0 / 100%;
+    }
+
+    /* Centres the message before a search, or when there are no results */
+    & .pf-modal-body:not(:has(.pf-result)) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 92px;
+      padding-block: 0;
+    }
+
+    & .pf-modal-body:not(:has(.pf-result)) .pf-summary {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    & .nb-result-chapter {
+      margin: 0.75rem 0 0.5rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--nb-accent);
+    }
+
+    & .pf-result:first-child .nb-result-chapter {
+      margin-top: 0;
+    }
+
+    & .pf-result[data-nb-same-chapter] .nb-result-chapter {
+      display: none;
+    }
+
+    & .nb-hits {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    & .nb-hit-box {
+      --nb-text: var(--nb-hit-text);
+      --nb-muted: var(--nb-hit-muted);
+      --nb-icon: var(--nb-hit-icon);
+      --nb-mark: var(--nb-accent);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 8px 12px;
+      border: 1px solid var(--nb-hit-border);
+      border-radius: var(--pf-border-radius);
+      box-shadow: none;
+      background: var(--nb-hit-bg);
+    }
+
+    /* The hovered hit, or with nothing hovered, the selected or first hit (see search.jsx) */
+    & .nb-hit-box:hover,
+    &
+      .pf-results:not(:has(.nb-hit-box:hover))
+      .nb-hit-box:has([data-pf-selected], [data-nb-active]) {
+      --nb-text: var(--nb-active-text);
+      --nb-muted: var(--nb-active-muted);
+      --nb-icon: var(--nb-active-text);
+      --nb-mark: var(--nb-active-text);
+      border-color: var(--nb-active-bg);
+      background: var(--nb-active-bg);
+    }
+
+    & .nb-hit {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      padding-inline-end: 16px;
+      color: var(--nb-text);
+      font-weight: 400;
+      line-height: 1.4;
+      text-decoration: none;
+    }
+
+    /* Removes the "#" Pagefind puts before heading links */
+    & .nb-hit::before {
+      content: none;
+    }
+
+    & .nb-hit-text,
+    & .nb-hit-path {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    & .nb-hit-text {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    & .nb-hit-path {
+      font-size: 0.75rem;
+      color: var(--nb-muted);
+    }
+
+    & .nb-hit-text mark {
+      background: transparent;
+      font-weight: 600;
+      color: var(--nb-mark);
+    }
+
+    & .nb-hit-box:hover mark {
+      text-decoration: underline;
+    }
+
+    & .nb-hit-icon,
+    & .nb-hit-select-icon {
+      flex-shrink: 0;
+    }
+
+    & .nb-hit-icon {
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.4;
+      color: var(--nb-icon);
+    }
+
+    & .nb-hit-box:not([data-nb-heading]) .nb-hit-icon-heading,
+    & .nb-hit-box[data-nb-heading] .nb-hit-icon-text {
+      display: none;
+    }
+
+    & .nb-hit-select-icon {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+      visibility: hidden;
+      color: var(--nb-muted);
+    }
+
+    & .nb-hit-box:hover .nb-hit-select-icon {
+      visibility: visible;
+    }
+  }
+}

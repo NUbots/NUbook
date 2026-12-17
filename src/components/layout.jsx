@@ -73,7 +73,7 @@ const Layout = ({ children, data, pageContext, contributions }) => {
             </div>
             <div className='px-6 pt-26 pb-12 w-full max-w-3xl mx-auto xl:px-12 lg:ml-0 lg:mr-auto xl:mx-0 xl:w-3/4'>
               <article className='content' id='page-content' data-pagefind-body>
-                {/* Used to group search results by chapter (see search.jsx) */}
+                {/* Groups search results by chapter */}
                 {sectionTitle && chapterTitle && (
                   <span
                     hidden
