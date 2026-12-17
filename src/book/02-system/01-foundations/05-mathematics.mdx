@@ -8,13 +8,14 @@ authors:
   - Ysobel Sims (@ysims)
   - Alex Biddulph (@Bidski)
   - Cameron Murtagh (@CMurtagh-LGTM)
+  - Mithun Sivanesan (@ZeoNyph)
 ---
 
 The NUbots codebase uses specific mathematical concepts and notation that are relevant to the field of robotics. In the codebase there are many uses of vectors, matrices, spaces, and transforms between spaces. A specific notation is used for these transforms for better readability. This page details how these concepts and notations are implemented in the codebase.
 
 ## Linear Algebra
 
-We currently use the [Eigen](https://eigen.tuxfamily.org/) C++ template library for linear algebra in the NUbots codebase. Be aware that Eigen has some common pitfalls that are listed on the [Eigen pitfalls page](https://eigen.tuxfamily.org/dox/TopicPitfalls.html).
+We currently use the [Eigen](https://libeigen.gitlab.io/eigen/docs-nightly/index.html) C++ template library for linear algebra in the NUbots codebase. Be aware that Eigen has some common pitfalls that are listed on the [Eigen pitfalls page](https://libeigen.gitlab.io/eigen/docs-nightly/TopicPitfalls.html).
 
 ### Bases
 
@@ -316,13 +317,13 @@ The NUbots codebase uses a number of different reference frames (spaces) for dif
 
 ### Useful Links
 
-- [Essence of Linear Algebra by 3blue1brown](https://www.3blue1brown.com/essence-of-linear-algebra-page)
+- [Essence of Linear Algebra by 3blue1brown](https://www.3blue1brown.com/lessons/eola-preview/)
 
 - [Wolfram MathWorld](http://mathworld.wolfram.com/)
 
-- [Eigen Documentation](http://eigen.tuxfamily.org/dox/)
+- [Eigen Documentation](https://libeigen.gitlab.io/eigen/docs-nightly/index.html)
 
-  - [Eigen Pitfalls](https://eigen.tuxfamily.org/dox/TopicPitfalls.html)
+- [Eigen Pitfalls](https://libeigen.gitlab.io/eigen/docs-nightly/TopicPitfalls.html)
 
 ## Spherical Coordinates
 
@@ -370,7 +371,7 @@ Given a set of data points, often we want to find a function that contains all t
 
 ### Splines
 
-Rather than have one global polynomial, it can be useful to use piecewise polynomials, connected at their edges. These so-called [**splines**](<https://en.wikipedia.org/wiki/Spline_(mathematics)>) are all defined locally around the interpolation points, and can avoid Runge's phenomenon. Splines are used in the [Quintic Walk Engine](/system/subsystems/motion#walk-engine).
+Rather than have one global polynomial, it can be useful to use piecewise polynomials, connected at their edges. These so-called [**splines**](<https://en.wikipedia.org/wiki/Spline_(mathematics)>) are all defined locally around the interpolation points, and can avoid Runge's phenomenon.
 
 ![2D graph plot of a piecewise polynomial function that passes through specific highlighted points.](./images/maths-spline.svg 'Spline. Interpolation points are in blue.')
 

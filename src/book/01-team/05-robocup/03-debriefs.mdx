@@ -8,7 +8,343 @@ authors:
   - Ysobel Sims (@ysims)
   - Josephus Paye II (@JosephusPaye)
   - Lachlan Court (@LachlanCourt)
+  - Clayton Carlon (@Claegtun)
 ---
+
+## 2025: Salvador, Brazil
+
+### What went wrong
+
+#### Hardware
+
+- Necks broke often; screws would sometimes come out of the horn.
+- Frankie would brown out after falling.
+- Sarah's torso-pitch is significantly off during motions despite correct zero position.
+- Ethernet was inconsistent.
+- Head and neck often became loose.
+
+#### NUSense
+
+- USB connection would die and need power-cycle.
+- Baudrate had to be dropped from 3 Mbps to 1 Mbps.
+- Servos would sometimes move to the wrong positions.
+
+#### Architecture
+
+- Robot freezes because of network forwarding issues in NUClear, i.e. threads on network emits.
+
+#### Vision
+
+- Shoes were detected as balls.
+- There were many phantom balls.
+- Tuning camera extrinsics was tedious.
+
+#### Localisation
+
+- Often walked into the referee's table.
+- Localisation flipped a few times.
+- Odometry converged slowly.
+- Localisation was wildly off the field sometimes.
+
+#### Motion
+
+- Was often knocked over by smaller robots.
+- Could not strafe.
+- Kick was not stable enough.
+
+#### Behaviour
+
+- Director bugs.
+- Did not avoid the ball during throw-ins.
+- Unsure if goalie behaviour worked.
+- Avoidance was too wide.
+- Hysteresis on the ready position not triggering properly.
+- Not positioning or responding properly to kick-offs.
+
+#### Tools
+
+- NUsight didn't often work, maybe to do with connecting to the WAN port on the field's router.
+
+#### Organisational
+
+- Lack of practice-games, especially with teammates.
+- More consistency from teammembers.
+
+### What went well
+
+- We came third!
+- We won five games!
+
+#### Hardware
+
+- Bumpers were good.
+- Much space with the vertical NUC.
+- We didn't break any ports on the new NUC mount.
+
+#### NUSense
+
+- NUSense was better than OpenCR, more stable.
+
+#### Motion
+
+- Walk engine was stable; robot seldom fell because of nothing.
+
+#### Localisation
+
+- Localisation worked reasonably well most of the time.
+- Reset while playing worked well.
+
+#### Behaviour
+
+- Path planning was smooth.
+- Defensive behaviour was good.
+- Multi-robot behaviour worked.
+- Search for ball worked.
+
+#### Vision
+
+- YOLOv11 worked well.
+
+#### Tools
+
+- Director view was useful.
+
+#### Organisational
+
+- Great RoboCup team.
+- Everyone on the team had a part.
+- Consistent referees and handlers.
+- Publication and seminar at the symposium.
+- Liam PD and Angie worked well as referees.
+- Members showed initiative.
+
+### Next steps
+
+- New platform?
+- NUgus or Booster
+
+#### NUgus
+
+- May work well if there are weight-classes.
+- Allows multidisciplinary development.
+
+#### Booster
+
+- Offers an opportunity for new hardware.
+- Maybe one at first.
+- Works out of the box with an RL walk.
+- May work with RS485.
+
+#### Hardware
+
+- Doubled up knee?
+- Head redesigned, inner rigid support for cameras, but soft outer shell.
+- Develop hardware earlier.
+
+#### NUSense
+
+- Sell?
+- OpenSource, maybe?
+- Compatible with higher voltages.
+
+#### Motion
+
+- Reinforcement-learning, walk, getup, kick.
+- Semi-dynamic getups.
+
+#### Localisation
+
+- Improve kick-off.
+
+#### Behaviour
+
+- Reevaluate how we use the Director.
+
+#### Vision
+
+- Add shoes to dataset, NUpbr, etc.
+
+#### Tools
+
+- Add tuning to NUsight.
+
+#### Organisational
+
+- More FYPs, specifically ones that are interesting enough for members to take up.
+- Friction at the start for new members.
+
+## 2024: Eindhoven, The Netherlands
+
+### What went wrong
+
+#### OpenCR
+
+- Buttons not working
+- Dropping packets
+- Software had bad reaction to bad opencr data, should be able to handle it
+- Too much time into nusense, not enough opencr
+- Buzzer quiet
+- Face planting
+
+#### Hardware
+
+- Sharp section on back panel fraying cables
+- Buttons sticking
+- Head broke (PLA used)
+
+#### Architecture
+
+- Computation issues affected walk
+
+#### Vision
+
+- Visual Mesh didn't detect balls, and has false positives for balls and field lines
+- YOLO didn't see balls further away and mixed up T and L intersections
+
+#### Localisation
+
+- Flipping localisation
+
+#### Motion
+
+- No kick
+- Path planning had a lot of bugs because of lack of testing
+- Don't stablise after getting up and fall over when resuming walk
+- Lack of dribbling around obstacles
+- Falling over a lot
+- Get up are very slow, not good on servos
+- Getting up on the wrong side
+
+#### Behaviour
+
+- Lack of penalty behaviour until last game, and even then limited behaviour
+- Director tree messy
+- Sync groups in NUClear a problem
+
+#### Tools
+
+- NUsight memory leak, crashes
+- Data was not reliably being received in NUsight
+- NUsight performance
+
+#### Organisational
+
+- Utilisation of team members
+- Everyone needs to know how everything works well enough to fix bugs at RoboCup
+- Miscommunication with robot handlers, more practice in the lab
+- Keep track of the RoboCup service better
+
+### What went well
+
+- WE CAME FOURTH!!!
+- WE WON THREE GAMES!!!
+- Close to third!
+- Every robot contributed (Sarah contributed parts). Every robot we fielded scored a goal.
+
+#### Hardware
+
+- Platform close to very stable
+- Only one motor replaced, but it was already bad before we left home
+- X series servos worked very well
+- Hardware improvements since last year
+- Bumpers were great
+- Cable clips were great
+
+#### Motion
+
+- Get ups were very reliable, none failed
+- Walk pretty stable despite path planning, one of fastest in the league
+- Path planning much better, could dribble to score and defend
+
+#### Localisation
+
+- Worked most of the time, big improvement
+
+#### Behaviour
+
+- Team communication really useful, robots not walking into each other any more, robots switching to striker when one was penalised
+- Ready positions working nicely, two robots walking to ready
+- Reacting to different game states good
+- Director useful for quick behaviour changes
+
+#### Vision
+
+- Yolo was a good fall-back when the Visual Mesh failed
+
+#### Tools
+
+- RoboCup alias and RoboCup tool good
+- NUsight has a lot of new features, worked nicely, very useful.
+- Temperature view good, localisation view good
+- Localisation reset and idle button good
+- Game controller connection stable
+
+#### Organisational
+
+- Great RoboCup team
+- Hardware replacement team great
+- Good game participation
+- Good team spirit
+- Batteries charged
+- Ready to go early before the game
+- Refereeing good
+
+### Next steps
+
+#### Hardware
+
+- NUSense
+- Bumpers bigger
+- NUC mounted vertically or differently in some way to protect ports. Use of usb-c port for second camera. Shock resistance.
+- Ribbon type Ethernet cables
+- Custom heads for each robot to easily identify robot
+- Buttons redesigned (the button itself), tactile
+- Heat sinks on servos, fans
+- 1-2 more robots game ready
+
+#### Motion
+
+- Falling relax
+- Disturbance rejection (balancing after being pushed or walking on uneven ground)
+- Kick
+- Path planning around robots
+- Fix getup side detection
+
+#### Localisation
+
+- Robustness
+- Improve in corners and goals
+- Hungarian algorithm
+- Integrate robot to robot communication (swarm localisation)
+
+#### Behaviour
+
+- Reevaluate how we use the Director
+- More complex dynamic robot positions and decisions
+- Logic on robot team possession
+
+#### Vision
+
+- New Visual Mesh or segmentation architecture
+- Make Visual Mesh work
+
+#### Tools
+
+- USB device that starts/stops robocup service
+- Alternative to ncurses
+- Data logging working in games (computational issue)
+- NUsight: Consistent colours for components
+- NUsight: Localisation view rewritten/cleaned up
+
+#### Organisational
+
+- New full-size field
+- Make a router set up similar to RoboCup
+- Bring a tripod
+- Longer power cables for wall power to robot, or a 2D gantry
+- Numbers on back of robots
+- Get to the point where we can field three or four robots in a game
+- Allow robots to fall during tests to test falling/hardware robustness
 
 ## 2023: Bordeaux, France
 
@@ -309,7 +645,7 @@ Due to COVID-19, the 2021 competition was held online using the simulation softw
 
 #### Behaviour
 
-- All of our robots would stop when one robot was penalized in game
+- All of our robots would stop when one robot was penalised in game
 - Once we get in a stuck state, we don’t have a way to “reset”
 - Webots would teleport our robots when they were penalised which messes with our system. Lots of different components required flushing and not all were caught.
 - The walk engine was running faster than walk path planning which was running faster than soccer strategy. On a new state change from Game Controller, walk keeps running many times before soccer strategy executes. Only really an issue when the robot was teleported in Webots - related to above, need to keep everything flushed for a small amount of time until all the systems catch up
@@ -423,7 +759,7 @@ Due to COVID-19, the 2021 competition was held online using the simulation softw
 - We need the Director, a system that will improve our robots decision making when it comes to what behaviours run at a given time
 - Have a look at implementing ROS bridge, a system with a huge number of libraries that we can use if we can interface with it
 - Investigate PlotJuggler to be used as potential alternative to NUsight charts
-- Numerical optimization for Inverse Kinematics
+- Numerical optimisation for Inverse Kinematics
 - Highly accurate system identification so our model best translates from Webots to the real world
 - Path planning/tracking (vector fields that include obstacles or something similar)
 - Develop a simple program that uses sliders for tuning YAML files for our scripts
@@ -456,7 +792,7 @@ Due to COVID-19, the 2020 competition in France, Bordeaux was cancelled.
 - Green on the field wasn’t detected properly due to low saturation in the images.
 - Seg faults were found due to edge conditions with the goal post detection which caused instability/restarts in the walk
 - Visual Mesh
-  - Couldn’t detect field lines because we couldn’t detect the field (wrong green color, network didn’t have the right training data).
+  - Couldn’t detect field lines because we couldn’t detect the field (wrong green colour, network didn’t have the right training data).
   - Couldn’t see the goals though because they were thinner than what was in the training data.
   - Visual Mesh packets to NUsight were too big, there was lots of dropped packets.
 
@@ -490,7 +826,7 @@ Due to COVID-19, the 2020 competition in France, Bordeaux was cancelled.
 #### RoboCup competition and games
 
 - Team members didn’t go to see most of the games, was demotivating. Robot handling/computer operation during games should be shared or rostered - every team member should be trained on how to do this, to share the load. This year it was tough having just one/two people do it.
-- Wrong prioritization of tasks, could have focused more on immediately important things.
+- Wrong prioritisation of tasks, could have focused more on immediately important things.
 - Need a pre-RoboCup briefing/training for team members
   - Handling robots, during games - putting them on the field, when/where to touch, place remove robots, what to say to refs, etc.
   - How to fix robots correctly.

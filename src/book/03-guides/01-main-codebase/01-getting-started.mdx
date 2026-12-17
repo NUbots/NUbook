@@ -9,6 +9,9 @@ authors:
   - Josephus Paye II (@JosephusPaye)
   - Mikyla Peters (@miikyla)
   - Lachlan Court (@LachlanCourt)
+  - Corah Oliver (@yippyy)
+  - Thomas O'Brien (@Tom0brien)
+  - Mithun Sivanesan (@ZeoNyph)
 ---
 
 Throughout this guide we will focus on completing a specific example task. This task will involve setting up the codebase, running the `fake/keyboardwalk` binary (which uses simulated hardware) and seeing the robot move in NUsight.
@@ -71,7 +74,7 @@ To install on Ubuntu, use the [official Docker instructions](https://docs.docker
 
    ```bash
    brew install python3
-   brew cask install docker
+   brew install docker-desktop
    ```
 
 3. Run the Docker Desktop app that was installed and ensure that Docker is running by checking that it shows a green dot in the app menu bar.
@@ -105,7 +108,7 @@ To install on Ubuntu, use the [official Docker instructions](https://docs.docker
      ```
    - Restart your computer.
 
-3. Go to the Microsoft Store. Search for '**Ubuntu 20.04 LTS**' and install it. Launch Ubuntu.
+3. Go to the Microsoft Store. Search for '**Ubuntu 22.04.3 LTS**' and install it. Launch Ubuntu.
 
 4. Ensure Ubuntu is using WSL 2.
 
@@ -115,7 +118,7 @@ To install on Ubuntu, use the [official Docker instructions](https://docs.docker
      ```
    - If the version is not 2, run:
      ```bash
-     wsl --set-version Ubuntu-20.04 2
+     wsl --set-version Ubuntu-22.04.3 2
      ```
 
    <Alert type='info'> Note that 'ubuntu' in the last command may need to be capitalised. Check the exact spelling from the list output in the first command of this step. </Alert>
@@ -172,7 +175,7 @@ This section is not required for our example, but it is a good step to do in cas
 
 You'll need a text editor to make changes to the code. We recommend [Visual Studio Code](https://code.visualstudio.com/Download), but feel free to use your favourite editor.
 
-To ensure a consistent [code style](https://en.wikipedia.org/wiki/Programming_style), NUbots uses [clang-format](https://clang.llvm.org/docs/ClangFormat.html), a tool that reformats code files in the repository to have the same style, even if they're written by different people. For convenience, you can install the `clang-format` [extension](https://marketplace.visualstudio.com/items?itemName=xaver.clang-format) in Visual Studio Code to automatically format the files when you make changes.
+To ensure a consistent [code style](https://en.wikipedia.org/wiki/Programming_style), NUbots uses [clang-format](https://clang.llvm.org/docs/ClangFormat.html), a tool that reformats code files in the repository to have the same style, even if they're written by different people. For convenience, you can install the `clang-format` [extension](https://github.com/xaverh/vscode-clang-format) in Visual Studio Code to automatically format the files when you make changes.
 
 Another useful tool for editing NUbots code in Visual Studio Code is the Remote Development [extension pack](https://code.visualstudio.com/docs/remote/containers). This pack allows Visual Studio Code to work from within the Docker container, using the tools and libraries installed there.
 
@@ -180,20 +183,22 @@ Another useful tool for editing NUbots code in Visual Studio Code is the Remote 
 
 With all the prerequisites in place, you can now clone the NUbots repository from GitHub to build it and run the code. This is an important step in our example.
 
-1. Clone the repo by running the following command in a terminal.
+1. Clone the repo and change into the cloned directory.
 
    ```bash
    git clone --recursive https://github.com/NUbots/NUbots.git
+   cd NUbots
    ```
 
    The repo will be cloned into a `NUbots` directory in the current working directory.
 
-2. Change into the cloned directory and install the required Python dependencies.
+2. We use [UV](https://docs.astral.sh/uv/) to manage Python dependencies. Install UV using the official installer:
 
    ```bash
-   cd NUbots
-   sudo -H pip3 install -r tools/requirements.txt
+   curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
+
+   This command downloads and executes the official installation script for UV. For more details on installing, see the [official documentation](https://docs.astral.sh/uv/getting-started/installation/). Once UV is installed, the build system (`./b`) will use it to handle Python dependencies specified in the project.
 
 ## Building the Code
 
@@ -210,7 +215,13 @@ To build the code, open a terminal and change into the NUbots code directory. Th
    Replace `<PLATFORM>` with your desired platform. The available platforms are:
 
    - `generic` - used to build the code for a "generic" computer. This will enable you to run the built binaries on the computer you're building the code on.
-   - `nuc12wshi7` - used to build the code for the platform that the robots run on. This will build binaries that are optimised for the NUgus robots.
+   - `orinnx` - used to build the code for the platform that the robots run on. This will build binaries that are optimised for the K1 robots and their CPU architecture.
+
+   <Alert type='warning'>
+
+   Note that one platform's code cannot be run on the other. This is primarily because the K1 uses an ARM-based processor, whereas most computers use the x86 CPU architecture.
+
+   </Alert>
 
    If you are following the example, use `generic`.
 
@@ -232,6 +243,12 @@ To build the code, open a terminal and change into the NUbots code directory. Th
    ```bash
    ./b build
    ```
+
+<Alert type='info'>
+
+If your computer struggles to build and crashes, run `./b build -jx`, where x is the number of cores you want to use. A good recommended amount of cores is five, but if you still struggle perhaps use one core.
+
+</Alert>
 
 <Alert type='info'>
 
@@ -258,7 +275,7 @@ If you are following the example, run `./b run fake/keyboardwalk`.
 ### Running on a Real Robot
 
 <Alert type='warn'>
-   When running on a real robot, make sure you understand how to safely handle a robot. To make the robot's servos relax, hit the red button on the back of the robot. This is an emergency stop button to prevent harm. 
+   When running on a real robot, make sure you understand how to safely handle a robot. To make the robot's servos relax, hit the button labelled 'F1' on the back of the robot. This is the K1's equivalent of an emergency stop and puts its servos into a dampened state.
 </Alert>
 
 You can skip this section if you are following the example.
@@ -274,27 +291,17 @@ To run the code on a robot, you need to make sure the robot is powered on, insta
    Where:
 
    - `[options]` corresponds to zero, one, or multiple options as detailed in the [Build System](/system/foundations/build-system#install) page
-   - `<robot>` corresponds to the name of the robot such as `n1` or `nugus1`, or an IP address
+   - `<robot>` corresponds to the name of the robot such as `b1` or `booster1`, or an IP address
 
 2. Next, open a new terminal and `ssh` into the robot by running:
 
    ```bash
-   ssh nubots@<address>
+   ssh booster@<address>
    ```
 
-   Where `<address>` is the IP address of the robot, in the form `10.1.1.x`, with `x` being the specific robot's number, i.e. `1`, `2`, or `3`.
+   Where `<address>` is the IP address of the robot, in the form `10.1.2.x`, with `x` being the specific robot's number, i.e. `1`, `2`, or `3`.
 
-3. Now you can run any role you have built and installed onto the robot. For example, if you built the `scriptrunner` role and want to make the robot stand up, you would run:
-
-   ```bash
-   ./scriptrunner Stand.yaml
-   ```
-
-   This will start the binary to run the stand script, but the robot won't move until you press the green middle button on its back.
-
-   In addition to the stand script, the `scriptrunner` role can run other scripts. These can be found in the `scripts` folder. See [Configuration and Script System](/system/foundations/config-script) for details.
-
-   You can also run other roles that are not `scriptrunner`. For example, to run the `robocup` role enter the command:
+3. Now you can run any role you have built and installed onto the robot. For example, to run the `robocup` role enter the command:
 
    ```bash
    ./robocup
@@ -341,6 +348,16 @@ Open up a new terminal to run NUsight and NUbots code side by side.
    ```bash
    ./b yarn prod --address <ADDRESS>
    ```
+
+   <Alert type='info'>
+
+   If you are running a NUbots binary on a port other than the default (usually by changing the `port` configuration value in config/NUClearNet.yaml), use the following command instead:
+
+   ```bash
+   ./b yarn prod --address <ADDRESS> --port <PORT>
+   ```
+
+   </Alert>
 
    <Alert type='info'>
 
