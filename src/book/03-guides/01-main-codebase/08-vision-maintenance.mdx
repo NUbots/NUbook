@@ -1,0 +1,57 @@
+---
+section: Guides
+chapter: Main Codebase
+title: Vision Maintenance
+description: A guide on maintaining the vision system
+slug: /guides/main/vision-maintenance
+authors:
+  - Lachlan Court (@LachlanCourt)
+  - Ysobel Sims (@ysims)
+---
+
+This page provides information on testing the vision system independently of the other modules in the system.
+
+## Fake Camera
+
+The [FakeCamera](https://github.com/NUbots/NUbots/tree/main/module/input/FakeCamera) module can be used instead of a real camera. The module loads JPEG images and their lens parameters from a folder, then emits them one per second as `message::output::CompressedImage` messages, looping back to the start when it runs out. It can be used to test vision modules or view images in NUsight without a robot or camera attached.
+
+Each image needs a matching lens file with the numbered suffix, e.g. `image000001.jpg` and `lens000001.yaml`. The module skips any image that has no matching lens file.
+
+1. Create an `images` directory inside the module's data directory: `module/input/FakeCamera/data/images`.
+
+2. Add your images with filenames of the form `imageXXXXXX.jpg` (or `.jpeg`), where `XXXXXX` is any set and number of digits.
+
+3. Add a lens file for each image named `lensXXXXXX.yaml`, with the same digits as its image. The lens file describes the camera that took the image:
+
+   ```yaml
+   projection: EQUISOLID # Either RECTILINEAR, EQUIDISTANT, or EQUISOLID
+   focal_length: 420 # Un-normalised focal length in pixels
+   centre: [0, 0] # Distance between the camera centre axis and optical axis in pixels (measured from the centre of the image)
+   k: [0, 0] # Distortion coefficients
+   fov: 1.59286 # Field of view in radians
+   Hoc: # Camera to observation plane (world) homogeneous transformation
+     - [-0.308872, 0.945477, 0.103304, 0]
+     - [-0.84664, -0.223831, -0.482805, 0]
+     - [-0.433359, -0.236586, 0.869613, 0.9]
+     - [0, 0, 0, 1]
+   ```
+
+The default [`FakeCamera.yaml`](https://github.com/NUbots/NUbots/blob/main/module/input/FakeCamera/data/config/FakeCamera.yaml) matches this layout. If the images are elsewhere or use different filename prefixes, change `image_folder`, `image_prefix` and `lens_prefix` in the FakeCamera.yaml file.
+
+To run a role with the fake camera:
+
+1. Replace `input::Camera` in the role you want to run with `input::FakeCamera`.
+
+2. Add `input::ImageDecompressor` directly after `input::FakeCamera` if the role runs vision modules that require uncompressed images.
+
+The fake camera emits compressed images. NUsight can display these directly, but vision modules such as `vision::Yolo` need uncompressed `message::input::Image` messages. Since there is no raw camera image to compress, `output::ImageCompressor` can be removed from the role.
+
+3. Build and run the role. See the [Getting Started guide](/guides/main/getting-started) if you need help with this.
+
+   ```bash
+   ./b configure -i   # Set the role to `ON` in the interactive menu
+   ./b build
+   ./b run <role_name>
+   ```
+
+   Where `<role_name>` is the name of the role you want to run.
