@@ -5,7 +5,7 @@ import { Link } from 'gatsby'
 const ArticleHeader = ({ section, chapter, title, description }) => (
   <div className='mb-6 article-header'>
     {(chapter || section) && (
-      <div>
+      <div data-pagefind-ignore>
         {section && (
           <>
             <Link

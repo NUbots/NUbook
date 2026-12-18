@@ -1,8 +1,4 @@
-.anchor {
-  position: absolute;
-  width: 1px;
-  height: 80px;
-  margin-top: -80px;
-  visibility: hidden;
-  pointer-events: none;
+/* Keeps linked headings clear of the fixed header */
+.heading {
+  scroll-margin-top: 80px;
 }
