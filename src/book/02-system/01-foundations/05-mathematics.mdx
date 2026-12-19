@@ -327,43 +327,52 @@ The NUbots codebase uses a number of different reference frames (spaces) for dif
 
 ## Spherical Coordinates
 
-Spherical coordinates are a system of representing points in 3D space. Rather than representing points as $\left(x, y, z\right)$ cartesian coordinates, points are represented as $\left(r, \varphi, \theta\right)$, where `r` is radial distance, $\varphi$ is the polar angle, and $\theta$ is the azimuthal angle.
+Spherical coordinates are a system of representing points in 3D space. Rather than representing points as $\left(x, y, z\right)$ cartesian coordinates, points are represented as $\left(r, \theta, \varphi\right)$, where $r$ is the radial distance from the origin, $\theta$ is the azimuth (bearing) and $\varphi$ is the elevation.
 
-!['Spherical coordinates $(r, \varphi, \theta)$. Radial distance r to the origin, polar angle $\varphi$, and azimuthal angle $\theta$'](./images/spherical-coordinates.svg 'Spherical Coordinates. Image from Wikimedia Commons https://en.wikipedia.org/wiki/File:3D_Spherical_2.svg')
+- The azimuth $\theta$ is measured in the $xy$-plane, counter-clockwise from the $x$-axis towards the $y$-axis (looking down the $z$-axis).
+- The elevation $\varphi$ is measured upwards from the $xy$-plane towards the $z$-axis.
 
-Spherical coordinates can be calculated from cartesian coordinates using the follow equations:
+<Alert type="warning">
+
+This convention differs from many physics and mathematics texts, where $\varphi$ is a polar angle measured down from the $z$-axis. Be careful when using formulas from other sources.
+
+</Alert>
+
+![A 3D set of axes x, y and z with origin O and a point P. The line from O to P is labelled r. The angle in the xy-plane from the x-axis to the projection of P is labelled theta. The angle from the xy-plane up to the line OP is labelled phi.](./images/spherical-coordinates.svg 'Spherical coordinates as used in the codebase: radial distance r, azimuth θ and elevation φ.')
+
+Spherical coordinates can be calculated from cartesian coordinates using the following equations:
 
 $$
 r = \sqrt{x^2 + y^2 + z^2} \\
-\varphi = \textrm{acos}\left(\frac{z}{r}\right) = \textrm{atan}\left(\frac{\sqrt{x^2 + y^2}}{z}\right) \\
-\theta = \textrm{atan}\left(\frac{y}{x}\right)
+\theta = \textrm{atan2}\left(y, x\right) \\
+\varphi = \textrm{asin}\left(\frac{z}{r}\right) = \textrm{atan2}\left(z, \sqrt{x^2 + y^2}\right)
 $$
 
-Cartesian coordinates can be calculated from spherical coordinates using the follow equations:
+Cartesian coordinates can be calculated from spherical coordinates using the following equations:
 
 $$
-x = r\textrm{cos}\left(\theta\right)\textrm{sin}\left(\varphi\right) \\
-y = r\textrm{sin}\left(\theta\right)\textrm{sin}\left(\varphi\right) \\
-z = r\textrm{cos}\left(\varphi\right) \\
+x = r\textrm{cos}\left(\theta\right)\textrm{cos}\left(\varphi\right) \\
+y = r\textrm{sin}\left(\theta\right)\textrm{cos}\left(\varphi\right) \\
+z = r\textrm{sin}\left(\varphi\right)
 $$
 
-A vector representing a point in the spherical coordinates would be written as $s_{A/B}^b$, which would be `sABb` in the codebase.
+A vector representing a point in spherical coordinates is written $s_{A/B}^b$, or `sABb` in code.
 
-In order to ensure a unique representation of coordinates, the following restrictions are enforced on spherical coordinates:
+Spherical coordinates have the following constraints by nature of their equations:
 
 $$
 r \geqslant 0 \\
-0 \leqslant \varphi \leqslant \pi \\
-0 \leqslant \theta \leqslant 2\pi \\
+-\pi \leqslant \theta \leqslant \pi \\
+-\frac{\pi}{2} \leqslant \varphi \leqslant \frac{\pi}{2}
 $$
 
 ### Reciprocal Distance
 
-A common variation on spherical coordinates in our codebase is to use reciprocal distance. If a vector has spherical coordinates $\left(r, \varphi, \theta\right)$, then a vector in spherical coordinates with reciprocal distance has coordinates $\left(\frac{1}{r}, \varphi, \theta\right)$.
+A variation on spherical coordinates is reciprocal distance. If a vector has spherical coordinates $\left(r, \theta, \varphi\right)$, then a vector in spherical coordinates with reciprocal distance has coordinates $\left(\frac{1}{r}, \theta, \varphi\right)$.
 
-This is used in the vision detectors and localisation when representing the distance from the camera to an object. Using reciprocal distance also means our covariance (our uncertainty in our measurement) scales better with distance. The further away an object is the less certain we are about out measurement of it.
+This can be used, for example, when representing the distance from the camera to an object. When using reciprocal distance, the covariance (uncertainty in our measurement) scales better with distance. The further away an object is, the less certain we are about its measurement.
 
-If $s_{A/B}^b$ is the vector in spherical coordinates, then $sr_{A/B}^b$ is the same vector in spherical coordinates, but with reciprocal radial distance.
+If $s_{A/B}^b$ is the vector in spherical coordinates, then $sr_{A/B}^b$ is the same vector with reciprocal radial distance. This is written in code as `srABb`.
 
 ## Interpolation
 
