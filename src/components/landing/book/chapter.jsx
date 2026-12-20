@@ -1,5 +1,6 @@
 import React from 'react'
 import PropTypes from 'prop-types'
+import { Link } from 'gatsby'
 
 import IconArrowRight from './icons/icon-arrow-right.svg'
 
@@ -14,14 +15,14 @@ const Chapter = ({ title, pages }) => {
       </h3>
       <div>
         {pages.map((page) => (
-          <a
-            href={page.slug}
+          <Link
+            to={page.slug}
             key={page.slug}
             className='flex py-2 text-lg text-nubots-700 dark:text-nubots-500 hover:underline items-start'
           >
             <IconArrowRight className='mt-px mr-4 text-secondary dark:text-secondary-inverted flex-shrink-0' />{' '}
             {page.title}
-          </a>
+          </Link>
         ))}
       </div>
     </div>
