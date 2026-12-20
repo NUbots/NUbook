@@ -6,11 +6,18 @@ description: Specification and overview for the Booster K1 robot used by NUbots.
 slug: /system/hardware/k1
 authors:
   - Mithun Sivanesan (@ZeoNyph)
+  - Corah Oliver (@yippyy)
 ---
 
 The [Booster K1](https://www.booster.tech/) is a kid-size humanoid robot made by Booster Robotics, and is the robot NUbots currently competes with. The previous robot, the NUgus, is documented in the [archive](/archive/nugus/specification).
 
 Unlike the NUgus, the K1 ships with its own firmware, **BoosterOS**, which handles low-level control, walking and getting up. Our code talks to BoosterOS through the [Booster Robotics SDK](https://github.com/BoosterRobotics/booster_robotics_sdk). See the [Motion](/system/subsystems/motion) page for how this fits together.
+
+## 3D model
+
+The model below is built from Booster's official meshes and URDF. Drag to rotate it, play a motion, or click a part to see what is inside it, including its joints and live joint angles.
+
+<K1Viewer />
 
 ## Overview
 
@@ -51,6 +58,54 @@ The joint limits below are from Booster's official K1 model, [`K1_22dof.urdf`](h
 | Ankle pitch    | -50 to 20   | 38.3              | 17.59                 |
 | Ankle roll     | -20 to 20   | 38.3              | 17.59                 |
 
+Booster's [manual](https://booster.feishu.cn/wiki/E3q5wF5SnitXZgkY18Uc8odBnXb) names the arm joints differently from the URDF: what the URDF calls elbow pitch and elbow yaw, the manual calls shoulder yaw and elbow. The table above uses the URDF names.
+
+### Parallel ankle
+
+Ankle pitch and ankle roll are not driven by motors at the ankle. Booster's parallel-ankle model, [`K1_22dof_parallel.xml`](https://github.com/BoosterRobotics/booster_assets/blob/main/robots/K1/K1_22dof_parallel.xml), puts two motors inside the shin, about 8 cm and 14 cm below the knee. Each turns a short crank connected by a rod to a ball joint on the heel. Turning both motors the same way pitches the foot, and turning them in opposite directions rolls it. The orange part at the ankle is the universal joint the foot pivots on. The 22-DoF URDF hides this and presents the result as two ordinary ankle joints.
+
+## Inside the robot
+
+Booster's [manual](https://booster.feishu.cn/wiki/E3q5wF5SnitXZgkY18Uc8odBnXb) lists where the main components sit:
+
+| Part  | Contents                                                            |
+| ----- | ------------------------------------------------------------------- |
+| Head  | 2 joints (yaw and pitch), the depth camera and the microphone array |
+| Torso | Controller board, speaker and battery                               |
+| Arms  | 4 joints each                                                       |
+| Legs  | 6 joints each, including the two ankle drive motors in each shin    |
+
+Booster's simulation model places the IMU at the trunk origin, 7.7 cm above the hip pitch axes. Click a part in the [3D model](#3d-model) to see measurements and masses for it.
+
+## Robot modes
+
+BoosterOS runs the robot in one of five modes. These are the values of `RobotMode` in the SDK's [`robot_shared.hpp`](https://github.com/BoosterRobotics/booster_robotics_sdk/blob/main/include/booster/robot/common/robot_shared.hpp), changed with `ChangeMode`:
+
+| Mode    | Value | What it does                                                                  |
+| ------- | ----- | ----------------------------------------------------------------------------- |
+| Damping | 0     | All motors go into damping. The robot is limp and may fall.                   |
+| Prepare | 1     | Holds a two-foot standing posture, ready to walk.                             |
+| Walking | 2     | BoosterOS's walking controller and walking-mode actions.                      |
+| Custom  | 3     | Custom body control, for sending your own joint commands.                     |
+| Soccer  | 4     | Soccer locomotion and actions. Supported on the K1; depends on configuration. |
+
+According to the manual, the robot drops into damping on its own whenever it is in an uncontrolled state, and it also has a soft emergency stop.
+
+`GetUp` and `GetUpWithMode` make the robot get up after a fall, the latter straight into walking or soccer mode. Version 2 of the get-up behaviour (`GetUpVersion::kV2`) is only supported on the K1.
+
+<Alert type="warning">
+
+Don't call `LieDown` on the K1. The SDK's [support notes](https://github.com/BoosterRobotics/booster_robotics_sdk/blob/main/include/booster/robot/b1/b1_loco_api.hpp) say the K1 accepts the request, but its lie-down motions are placeholders: it can report success while moving to a zero-position pose instead of lying down.
+
+</Alert>
+
+## Handling and safety
+
+- Booster's manual applies to firmware V1.6 and above, and says to keep the firmware up to date so that all SDK functions behave as documented.
+- The manual recommends rubber, concrete or tile floors for full-body dances, as high-resistance surfaces such as carpet risk a fall.
+- B-Human's [K1 handling guide](https://docs.b-human.de/master/handling-the-robot/) advises lifting the robot only in damping or prepare mode. Never lift it while walking, even when it is standing still, because the walking controller can make sudden movements once its feet leave the ground.
+- The same guide says to carry the robot by its handle with your palm facing up, and to keep your hands away from the lower legs. Booting can take up to three minutes.
+
 ## Camera
 
 The K1's head has a stereo depth camera. We only use one of its RGB streams, which BoosterOS publishes over DDS. See the [Input](/system/subsystems/input) page for details.
@@ -64,3 +119,20 @@ When connecting to the robot, the username is `booster`.
 ## Buttons
 
 Two of the interaction buttons, left and middle, are read by the [Sensors module](https://github.com/NUbots/NUbots/tree/main/module/input/Sensors), which emits button up and down messages that behaviours can use.
+
+## Simulation models
+
+Booster publishes the K1's models in [`booster_assets`](https://github.com/BoosterRobotics/booster_assets/tree/main/robots/K1) under the BSD 3-Clause licence. The 3D model on this page is built from these files.
+
+| File                    | Format | Contents                                                                          |
+| ----------------------- | ------ | --------------------------------------------------------------------------------- |
+| `K1_22dof.urdf`         | URDF   | The 22 joints with limits, link masses, meshes and the two head camera frames     |
+| `K1_locomotion.urdf`    | URDF   | The same 22 joints, without the camera frames                                     |
+| `K1_22dof.xml`          | MuJoCo | The 22-joint model with an IMU site and orientation and gyro sensors on the trunk |
+| `K1_22dof_parallel.xml` | MuJoCo | Models the ankle drive motors and rods instead of two simple ankle joints         |
+
+## RoboCup
+
+The K1 is the robot of the Middle Division of RoboCup's Humanoid Soccer League. The league debuted at [RoboCup 2026](https://robocup.org/news/187) in Incheon, South Korea, formed by merging the Humanoid League and the Standard Platform League. Its three divisions, Small, Middle and Large, are split by robot size and weight. The Middle Division is the successor to the Standard Platform League, as every team in it [uses the same robot](https://www-live.dfki.de/en/web/news/robocup-2026-incheon).
+
+Booster makes a K1 RoboCup Edition, available through the [RoboCup Humanoid Robot Program](https://robocup.org/news/186).

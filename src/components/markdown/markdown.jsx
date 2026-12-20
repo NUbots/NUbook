@@ -6,6 +6,7 @@ import PreCode from './pre-code'
 import Image from './image'
 import Link from './link'
 import TabbedImages from './tabbed-images'
+import K1Viewer from './k1-viewer/k1-viewer'
 
 import Alert from './alert/alert'
 import Grid from './grid/grid'
@@ -64,6 +65,7 @@ const MDXComponents = {
   Alert,
   Grid,
   TabbedImages,
+  K1Viewer,
 }
 
 const Markdown = ({ children }) => (
