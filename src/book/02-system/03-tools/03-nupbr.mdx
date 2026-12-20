@@ -175,13 +175,13 @@ The configurable properties for robots can be found in `scene_config.py` within 
 
 The segmentation colouring for the field is specified through `scene_config.py` within `resources[object]["mask"]`. By default the scene segmentation is configured as:
 
-| Class          | Description                       | Colour                                                                                                               |
-| -------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `unclassified` | Environment or unclassified areas | <div style='border: 1px solid grey; background-color: rgba(0, 0, 0, 0.9); width : 200px; height: 20px;'></div>       |
-| `balls`        | Balls                             | <div style='border: 1px solid grey; background-color: rgba(255, 0, 0, 0.9); width : 200px; height: 20px;'></div>     |
-| `field`        | Grass and/or field area           | <div style='border: 1px solid grey; background-color: rgba(0, 255, 0, 0.9); width : 200px; height: 20px;'></div>     |
-| `field lines`  | Field lines                       | <div style='border: 1px solid grey; background-color: rgba(255, 255, 255, 0.9); width : 200px; height: 20px;'></div> |
-| `robot`        | General robots                    | <div style='border: 1px solid grey; background-color: rgba(0, 0, 255, 0.9); width : 200px; height: 20px;'></div>     |
+| Class          | Description                       | Colour                                                                                                                        |
+| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `unclassified` | Environment or unclassified areas | <div style={{ border: '1px solid grey', backgroundColor: 'rgba(0, 0, 0, 0.9)', width: '200px', height: '20px' }}></div>       |
+| `balls`        | Balls                             | <div style={{ border: '1px solid grey', backgroundColor: 'rgba(255, 0, 0, 0.9)', width: '200px', height: '20px' }}></div>     |
+| `field`        | Grass and/or field area           | <div style={{ border: '1px solid grey', backgroundColor: 'rgba(0, 255, 0, 0.9)', width: '200px', height: '20px' }}></div>     |
+| `field lines`  | Field lines                       | <div style={{ border: '1px solid grey', backgroundColor: 'rgba(255, 255, 255, 0.9)', width: '200px', height: '20px' }}></div> |
+| `robot`        | General robots                    | <div style={{ border: '1px solid grey', backgroundColor: 'rgba(0, 0, 255, 0.9)', width: '200px', height: '20px' }}></div>     |
 
 However, these colours can be configured as per user requirements in `scene_config.py`, under `resources[<class>]["mask"]`.
 

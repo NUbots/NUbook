@@ -45,40 +45,23 @@ exports.onCreateNode = async (
  * Create the site pages from MDX files in /src/book
  */
 exports.createPages = async ({ graphql, actions, reporter }) => {
-  // Get the MDX pages sorted by file path (this is why we have the numeric prefixes)
+  // Get the MDX pages
   const mdxResults = await graphql(`
     query {
-      allMdx(sort: { fields: fileAbsolutePath }) {
-        edges {
-          node {
-            id
-            fileAbsolutePath
-            frontmatter {
-              section
-              chapter
-              title
-              slug
-              references
-              hidden
-            }
+      allMdx {
+        nodes {
+          id
+          internal {
+            contentFilePath
           }
-          next {
-            frontmatter {
-              chapter
-              title
-              description
-              slug
-              hidden
-            }
-          }
-          previous {
-            frontmatter {
-              chapter
-              title
-              description
-              slug
-              hidden
-            }
+          frontmatter {
+            section
+            chapter
+            title
+            description
+            slug
+            references
+            hidden
           }
         }
       }
@@ -96,8 +79,24 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
   // (relative to src/book), and the values are the bibliography content
   const allBibliographies = await getAllBibliographies(graphql, reporter)
 
-  // Get all MDX files
-  const posts = mdxResults.data.allMdx.edges
+  // Get all MDX files, sorted by file path (this is why we have the numeric prefixes)
+  const posts = mdxResults.data.allMdx.nodes
+    .map((node) => ({
+      ...node,
+      fileAbsolutePath: node.internal.contentFilePath,
+    }))
+    .sort((a, b) =>
+      a.fileAbsolutePath < b.fileAbsolutePath
+        ? -1
+        : a.fileAbsolutePath > b.fileAbsolutePath
+        ? 1
+        : 0
+    )
+    .map((node, index, nodes) => ({
+      node,
+      next: nodes[index + 1] ?? null,
+      previous: nodes[index - 1] ?? null,
+    }))
 
   // Populate the menu
   posts
@@ -135,7 +134,7 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
 
     actions.createPage({
       path: node.frontmatter.slug,
-      component: templatePath,
+      component: `${templatePath}?__contentFilePath=${node.fileAbsolutePath}`,
       context: {
         mdxPath: path
           .relative(__dirname, node.fileAbsolutePath)

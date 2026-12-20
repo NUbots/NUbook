@@ -53,7 +53,7 @@ const MDXComponents = {
   a: A,
   pre: PreCode,
   table: Table,
-  cite: Cite,
+  Cite,
   References: References,
   h1: createHeading('h1'),
   h2: createHeading('h2'),

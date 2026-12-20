@@ -29,7 +29,7 @@ exports.onCreateNode = async ({
   }
 
   // Get the last commit for the MDX file from git
-  const lastCommit = await getLastCommit(node.fileAbsolutePath)
+  const lastCommit = await getLastCommit(node.internal.contentFilePath)
 
   // The new custom NUbookContributions node
   const contributionsNode = {
@@ -40,7 +40,7 @@ exports.onCreateNode = async ({
     internal: {
       type: 'NUbookContributions',
       contentDigest: createContentDigest({
-        fileAbsolutePath: node.fileAbsolutePath,
+        fileAbsolutePath: node.internal.contentFilePath,
         authors,
         lastCommit,
       }),

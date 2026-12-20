@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import { graphql } from 'gatsby'
-import { MDXRenderer } from 'gatsby-plugin-mdx'
 
 import { BibReferencesContext } from './markdown/references/context'
 
@@ -29,7 +28,7 @@ const PageTemplate = (props) => {
         data={props.data}
         contributions={props.data.mdx.childNUbookContributions || {}}
       >
-        <MDXRenderer>{props.data.mdx.body}</MDXRenderer>
+        {props.children}
       </Layout>
     </BibReferencesContext.Provider>
   )
@@ -39,7 +38,6 @@ PageTemplate.propTypes = {
   data: PropTypes.shape({
     mdx: PropTypes.shape({
       id: PropTypes.string.isRequired,
-      body: PropTypes.string.isRequired,
       tableOfContents: PropTypes.object,
       frontmatter: PropTypes.shape({
         section: PropTypes.string,
@@ -65,6 +63,7 @@ PageTemplate.propTypes = {
     }).isRequired,
   }).isRequired,
   pageContext: PropTypes.object.isRequired,
+  children: PropTypes.node,
 }
 
 export default PageTemplate
@@ -73,7 +72,6 @@ export const query = graphql`
   query ($id: String!) {
     mdx(id: { eq: $id }) {
       id
-      body
       tableOfContents(maxDepth: 3)
       frontmatter {
         section
