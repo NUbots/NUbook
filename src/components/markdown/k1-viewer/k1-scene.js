@@ -224,7 +224,7 @@ export function createK1Scene(THREE, root, meshUrl) {
   })
   sun.shadow.bias = -0.0004
   scene.add(sun)
-  const rim = new THREE.DirectionalLight(0xffc35a, 0.95)
+  const rim = new THREE.DirectionalLight(0xfff1dc, 0.8)
   rim.position.set(-2.2, 1.8, -2.4)
   scene.add(rim)
   const fill = new THREE.DirectionalLight(0xffffff, 0.4)
@@ -252,21 +252,75 @@ export function createK1Scene(THREE, root, meshUrl) {
   }
 
   // Materials matched to the real robot
-  const black = new THREE.MeshStandardMaterial({
-    color: 0x1d1f23,
-    roughness: 0.4,
-    metalness: 0.25,
+  // Palette indexed by the material groups in meshes.json:
+  // 0 black body, 1 pearl torso shell, 2 head shell, 3 face (matte charcoal, as photographed),
+  // 4 orange ankle cross, 5 camera bezel, 6 camera lens glass, 7 bronze ear cap
+  const std = (o) => new THREE.MeshStandardMaterial(o)
+  const BODY = { color: 0x1b1d21, roughness: 0.45, metalness: 0.2 }
+  const HEAD = { color: 0x232528, roughness: 0.62, metalness: 0.08 }
+  const PALETTE = [
+    std(BODY),
+    std({ color: 0xe2e4e8, roughness: 0.3, metalness: 0.3 }),
+    std(HEAD),
+    std(HEAD),
+    std({ color: 0xf07a1a, roughness: 0.4, metalness: 0.1 }),
+    std({ color: 0x3a3d42, roughness: 0.25, metalness: 0.35 }),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x040506,
+      roughness: 0.2,
+      metalness: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.15,
+    }),
+    std({ color: 0x7a6248, roughness: 0.55, metalness: 0.25 }),
+  ]
+  // A small studio reflection map, used only by the camera lenses and rings so they glint
+  const envScene = new THREE.Scene()
+  envScene.background = new THREE.Color(0x101114)
+  const envPanel = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    side: THREE.DoubleSide,
   })
-  const twoTone = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.32,
-    metalness: 0.3,
+  for (const [x, y, z, w, h] of [
+    [0, 4, 2, 6, 2],
+    [4, 1, 3, 2, 3],
+    [-4, 2, 1, 2, 2],
+    [0, -3, 4, 8, 0.6],
+  ]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), envPanel)
+    m.position.set(x, y, z)
+    m.lookAt(0, 0, 0)
+    envScene.add(m)
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const envMap = pmrem.fromScene(envScene, 0.02).texture
+  envScene.traverse((o) => o.geometry && o.geometry.dispose())
+  envPanel.dispose()
+  pmrem.dispose()
+  PALETTE[6].envMap = envMap
+  PALETTE[6].envMapIntensity = 1.6
+  PALETTE[5].envMap = envMap
+  PALETTE[5].envMapIntensity = 0.8
+
+  // Centre of each camera: a small reflective lens element with a dark pupil,
+  // filling the hole Booster's mesh leaves in the middle of the lens
+  const lensElement = new THREE.MeshStandardMaterial({
+    color: 0x3b3e43,
+    roughness: 0.25,
+    metalness: 0.5,
+    envMap,
+    envMapIntensity: 1.2,
   })
-  const orange = new THREE.MeshStandardMaterial({
-    color: 0xf07a1a,
-    roughness: 0.4,
-    metalness: 0.1,
+
+  const pupil = new THREE.MeshPhysicalMaterial({
+    color: 0x020203,
+    roughness: 0.05,
+    clearcoat: 1,
+    envMap,
+    envMapIntensity: 1.2,
   })
+  const lensRing = new THREE.RingGeometry(0.0017, 0.0056, 48)
+  const lensDot = new THREE.CircleGeometry(0.0017, 32)
   const ghost = new THREE.MeshStandardMaterial({
     color: 0xc8c8c8,
     roughness: 0.6,
@@ -336,6 +390,18 @@ export function createK1Scene(THREE, root, meshUrl) {
     markers[name] = m
   }
 
+  for (const ey of [0.0369, -0.0369]) {
+    for (const [geo, mat, x] of [
+      [lensRing, lensElement, 0.0601],
+      [lensDot, pupil, 0.06015],
+    ]) {
+      const m = new THREE.Mesh(geo, mat)
+      m.position.set(x, ey, 0.0916)
+      m.rotation.y = Math.PI / 2
+      G.headPitch.add(m)
+    }
+  }
+
   const PART = Object.fromEntries(PARTS.map((p) => [p.id, p]))
   const fileToPart = {}
   PARTS.forEach((p) => p.files.forEach((f) => (fileToPart[f] = p.id)))
@@ -343,35 +409,84 @@ export function createK1Scene(THREE, root, meshUrl) {
   // Meshes: quantised positions and indices, base64 encoded, in one JSON file
   const meshList = [['Trunk', 'trunk'], ...URDF.map((u) => [u[2], u[0]])]
   const meshes = []
-  const cPearl = new THREE.Color(0xe4e6e9)
-  const cBlack = new THREE.Color(0x1d1f23)
-  function colourTrunk(geo) {
-    // The torso shell is pearl; the waist and hip housings below it are black
-    const p = geo.attributes.position
-    const col = new Float32Array(p.count * 3)
-    for (let i = 0; i < p.count; i += 3) {
-      const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3
-      const c = z > -0.012 ? cPearl : cBlack
-      for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3)
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  }
-  const matFor = (name) =>
-    name === 'Trunk' ? twoTone : name.endsWith('Ankle_Cross') ? orange : black
   const bytes = (b64) =>
     Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer
+  const CREASE = Math.cos((35 * Math.PI) / 180)
   function buildGeo(d) {
     const q = new Uint16Array(bytes(d.v))
     const f = new Uint16Array(bytes(d.f))
-    const pos = new Float32Array(q.length)
-    for (let i = 0; i < q.length; i++) pos[i] = d.min[i % 3] + q[i] * d.s[i % 3]
-    let g = new THREE.BufferGeometry()
+    const nv = q.length / 3
+    const nf = f.length / 3
+    const vp = new Float32Array(q.length)
+    for (let i = 0; i < q.length; i++) vp[i] = d.min[i % 3] + q[i] * d.s[i % 3]
+
+    // Face normals (unit) and area weights
+    const fn = new Float32Array(nf * 3)
+    const fa = new Float32Array(nf)
+    for (let i = 0; i < nf; i++) {
+      const a = f[3 * i] * 3
+      const b = f[3 * i + 1] * 3
+      const c = f[3 * i + 2] * 3
+      const ux = vp[b] - vp[a]
+      const uy = vp[b + 1] - vp[a + 1]
+      const uz = vp[b + 2] - vp[a + 2]
+      const wx = vp[c] - vp[a]
+      const wy = vp[c + 1] - vp[a + 1]
+      const wz = vp[c + 2] - vp[a + 2]
+      const nx = uy * wz - uz * wy
+      const ny = uz * wx - ux * wz
+      const nz = ux * wy - uy * wx
+      const len = Math.hypot(nx, ny, nz) || 1
+      fn[3 * i] = nx / len
+      fn[3 * i + 1] = ny / len
+      fn[3 * i + 2] = nz / len
+      fa[i] = len
+    }
+
+    // Faces around each vertex
+    const start = new Uint32Array(nv + 1)
+    for (let i = 0; i < f.length; i++) start[f[i] + 1]++
+    for (let v = 0; v < nv; v++) start[v + 1] += start[v]
+    const fill = start.slice(0, nv)
+    const around = new Uint32Array(f.length)
+    for (let i = 0; i < f.length; i++) around[fill[f[i]]++] = (i / 3) | 0
+
+    // Smooth across shallow edges, keep sharp ones crisp
+    const pos = new Float32Array(nf * 9)
+    const nor = new Float32Array(nf * 9)
+    for (let i = 0; i < nf; i++) {
+      const ix = fn[3 * i]
+      const iy = fn[3 * i + 1]
+      const iz = fn[3 * i + 2]
+      for (let k = 0; k < 3; k++) {
+        const v = f[3 * i + k]
+        const o = 9 * i + 3 * k
+        pos[o] = vp[3 * v]
+        pos[o + 1] = vp[3 * v + 1]
+        pos[o + 2] = vp[3 * v + 2]
+        let sx = 0
+        let sy = 0
+        let sz = 0
+        for (let t = start[v]; t < start[v + 1]; t++) {
+          const j = around[t]
+          const jx = fn[3 * j]
+          const jy = fn[3 * j + 1]
+          const jz = fn[3 * j + 2]
+          if (ix * jx + iy * jy + iz * jz < CREASE) continue
+          sx += jx * fa[j]
+          sy += jy * fa[j]
+          sz += jz * fa[j]
+        }
+        const l = Math.hypot(sx, sy, sz) || 1
+        nor[o] = sx / l
+        nor[o + 1] = sy / l
+        nor[o + 2] = sz / l
+      }
+    }
+    const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    g.setIndex(new THREE.BufferAttribute(f, 1))
-    const flat = g.toNonIndexed()
-    g.dispose()
-    g = flat
-    g.computeVertexNormals()
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
+    for (const [first, count, mat] of d.g) g.addGroup(first, count, mat)
     g.computeBoundingBox()
     return g
   }
@@ -397,12 +512,17 @@ export function createK1Scene(THREE, root, meshUrl) {
       throw new Error(`${meshUrl} returned a web page, not the model file`)
     }
     const data = JSON.parse(text)
+    // Gatsby's dev server answers a missing .json file with {} instead of a 404
+    if (!Object.keys(data).length) {
+      throw new Error(
+        `${meshUrl} was not found; it belongs at static${meshUrl} in the repo`
+      )
+    }
     for (const [file, parent] of meshList) {
       if (!data[file])
         throw new Error(`the model file has no part named ${file}`)
       const geo = buildGeo(data[file])
-      if (file === 'Trunk') colourTrunk(geo)
-      const own = matFor(file).clone()
+      const own = PALETTE.map((mat) => mat.clone())
       const m = new THREE.Mesh(geo, own)
       m.castShadow = m.receiveShadow = true
       m.userData = { part: fileToPart[file], own, file }
@@ -869,7 +989,8 @@ export function createK1Scene(THREE, root, meshUrl) {
       } else {
         m.material = m.userData.own
         m.castShadow = true
-        m.material.emissive.setHex(!focus && p === hover ? 0x3d2a05 : 0x000000)
+        for (const mat of m.material)
+          mat.emissive.setHex(!focus && p === hover ? 0x3d2a05 : 0x000000)
       }
     }
   }
@@ -1228,9 +1349,11 @@ export function createK1Scene(THREE, root, meshUrl) {
       clearCallouts()
       scene.traverse((o) => {
         if (o.geometry) o.geometry.dispose()
-        if (o.material) o.material.dispose()
+        if (o.material) [].concat(o.material).forEach((mat) => mat.dispose())
       })
-      for (const m of meshes) m.userData.own.dispose()
+      for (const m of meshes) m.userData.own.forEach((mat) => mat.dispose())
+      PALETTE.forEach((mat) => mat.dispose())
+      envMap.dispose()
       renderer.dispose()
     },
   }
