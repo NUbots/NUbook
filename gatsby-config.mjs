@@ -105,7 +105,6 @@ const config = {
         ],
       },
     },
-    'gatsby-plugin-react-helmet',
     'gatsby-plugin-postcss',
     {
       resolve: 'gatsby-plugin-react-svg',

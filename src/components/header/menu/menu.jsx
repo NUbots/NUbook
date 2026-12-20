@@ -1,6 +1,5 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import PropTypes from 'prop-types'
-import Helmet from 'react-helmet'
 import { CSSTransition } from 'react-transition-group'
 import { Link } from 'gatsby'
 
@@ -13,11 +12,14 @@ const getLinkProps = ({ isCurrent }) => {
 }
 
 const Menu = ({ menu, currentSection, open, isHome }) => {
+  // Stop the page behind the menu from scrolling while the menu is open
+  useEffect(() => {
+    document.body.classList.toggle('overflow-y-hidden', open)
+    return () => document.body.classList.remove('overflow-y-hidden')
+  }, [open])
+
   return (
     <>
-      <Helmet>
-        <body className={open ? 'overflow-y-hidden' : ''} />
-      </Helmet>
       <CSSTransition
         in={open}
         timeout={300}

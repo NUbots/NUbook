@@ -5,7 +5,9 @@ const { withPrefix } = require('gatsby')
 
 // Adds the dark mode class name to the html element before render,
 // using an inline script to void a flash of white in dark mode
-exports.onRenderBody = ({ setHeadComponents }) => {
+exports.onRenderBody = ({ setHtmlAttributes, setHeadComponents }) => {
+  setHtmlAttributes({ lang: 'en' })
+
   const script = `
       function setColorScheme(scheme) {
         // Remove the current scheme

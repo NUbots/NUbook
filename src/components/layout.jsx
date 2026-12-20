@@ -5,11 +5,11 @@ import ArticleHeader from './article-header'
 import ArticleNavigation from './article-navigation/article-navigation'
 import Header from './header/header'
 import Markdown from './markdown/markdown'
-import SEO from './seo'
 import Sidebar from './sidebar/sidebar'
 import TableOfContents from './table-of-contents/table-of-contents'
 import Footer from './footer/footer'
 import Contributions from './contributions/contributions'
+import { useMenu } from './use-menu'
 
 const Layout = ({ children, data, pageContext, contributions }) => {
   const {
@@ -17,10 +17,9 @@ const Layout = ({ children, data, pageContext, contributions }) => {
     chapter: chapterTitle,
     title,
     description,
-    keywords,
-    hidden,
   } = data.mdx.frontmatter
-  const { next, previous, menu, mdxPath } = pageContext
+  const { next, previous, mdxPath } = pageContext
+  const menu = useMenu()
   const currentSection =
     menu.find((section) => section.title === sectionTitle) || menu[0]
   const currentChapter = currentSection.chapters.find(
@@ -29,21 +28,6 @@ const Layout = ({ children, data, pageContext, contributions }) => {
   const sidebarWrapperRef = useRef(null)
   return (
     <>
-      <SEO
-        title={title}
-        description={description}
-        keywords={keywords || []}
-        meta={
-          hidden
-            ? [
-                {
-                  name: 'robots',
-                  content: 'noindex,nofollow',
-                },
-              ]
-            : []
-        }
-      />
       <Header menu={menu} currentSection={currentSection} />
       <div className='w-full max-w-screen-xl mx-auto px-6'>
         <div className='lg:flex -mx-6'>
@@ -119,8 +103,6 @@ Layout.propTypes = {
         section: PropTypes.string,
         title: PropTypes.string,
         description: PropTypes.string,
-        keywords: PropTypes.arrayOf(PropTypes.string),
-        hidden: PropTypes.bool,
       }).isRequired,
       tableOfContents: PropTypes.object.isRequired,
     }).isRequired,
@@ -128,7 +110,6 @@ Layout.propTypes = {
   pageContext: PropTypes.shape({
     next: PropTypes.object,
     previous: PropTypes.object,
-    menu: PropTypes.array,
     mdxPath: PropTypes.string.isRequired,
   }).isRequired,
   contributions: PropTypes.shape({

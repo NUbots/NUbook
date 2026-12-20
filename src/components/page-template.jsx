@@ -5,6 +5,7 @@ import { graphql } from 'gatsby'
 import { BibReferencesContext } from './markdown/references/context'
 
 import Layout from './layout'
+import SEO from './seo'
 
 const PageTemplate = (props) => {
   const [usedReferenceIds, setUsedReferenceIds] = useState(new Set())
@@ -67,6 +68,23 @@ PageTemplate.propTypes = {
 }
 
 export default PageTemplate
+
+export const Head = ({ data }) => {
+  const { title, description, keywords, hidden } = data.mdx.frontmatter
+
+  return (
+    <SEO
+      title={title}
+      description={description}
+      keywords={keywords || []}
+      noIndex={hidden}
+    />
+  )
+}
+
+Head.propTypes = {
+  data: PageTemplate.propTypes.data,
+}
 
 export const query = graphql`
   query ($id: String!) {
