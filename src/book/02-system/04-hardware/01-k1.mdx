@@ -77,36 +77,13 @@ Booster's [manual](https://booster.feishu.cn/wiki/E3q5wF5SnitXZgkY18Uc8odBnXb) l
 
 Booster's simulation model places the IMU at the trunk origin, 7.7 cm above the hip pitch axes. Click a part in the [3D model](#3d-model) to see measurements and masses for it.
 
-## Robot modes
-
-BoosterOS runs the robot in one of five modes. These are the values of `RobotMode` in the SDK's [`robot_shared.hpp`](https://github.com/BoosterRobotics/booster_robotics_sdk/blob/main/include/booster/robot/common/robot_shared.hpp), changed with `ChangeMode`:
-
-| Mode    | Value | What it does                                                                  |
-| ------- | ----- | ----------------------------------------------------------------------------- |
-| Damping | 0     | All motors go into damping. The robot is limp and may fall.                   |
-| Prepare | 1     | Holds a two-foot standing posture, ready to walk.                             |
-| Walking | 2     | BoosterOS's walking controller and walking-mode actions.                      |
-| Custom  | 3     | Custom body control, for sending your own joint commands.                     |
-| Soccer  | 4     | Soccer locomotion and actions. Supported on the K1; depends on configuration. |
-
-According to the manual, the robot drops into damping on its own whenever it is in an uncontrolled state, and it also has a soft emergency stop.
-
-`GetUp` and `GetUpWithMode` make the robot get up after a fall, the latter straight into walking or soccer mode. Version 2 of the get-up behaviour (`GetUpVersion::kV2`) is only supported on the K1.
-
-<Alert type="warning">
-
-Don't call `LieDown` on the K1. The SDK's [support notes](https://github.com/BoosterRobotics/booster_robotics_sdk/blob/main/include/booster/robot/b1/b1_loco_api.hpp) say the K1 accepts the request, but its lie-down motions are placeholders: it can report success while moving to a zero-position pose instead of lying down.
-
-</Alert>
-
 ## Handling and safety
 
 - Booster's manual applies to a specific range of firmware versions. Keep the firmware up to date so that all SDK functions behave as documented.
-- Rubber, concrete or tile floors are recommended for full-body dances, as high-resistance surfaces such as carpet risk a fall. 
-- B-Human's [K1 handling guide](https://docs.b-human.de/master/handling-the-robot/) advises lifting the robot only in damping or prepare mode. Never lift it while walking, even when it is standing still, because the walking controller can make sudden movements once its feet leave the ground.
-- The same guide says to carry the robot by its handle with your palm facing up, and to keep your hands away from the lower legs. Booting can take up to three minutes.
-- The Booster K1 should only be lifted in damping and prepare mode. Never lift it while walking, even when it is standing still, because the walking controller can make sudden movements once its feet leave the ground.
+- Rubber, concrete or tile floors are recommended for full-body dances, as high-resistance surfaces such as carpet risk a fall.
+- The Booster K1 should only be lifted in damping and prepare mode. Never lift it while walking, even when it is standing still, because the walking controller can make sudden movements once its feet leave the ground ([B-Human's K1 handling guide](https://docs.b-human.de/master/handling-the-robot/)).
 - Carry the Booster K1 by its handle with your palm facing up, and keep your hands away from the lower legs. Booting can take up to three minutes.
+
 ## Camera
 
 The K1's head has a stereo depth camera. We only use one of its RGB streams, which BoosterOS publishes over DDS. See the [Input](/system/subsystems/input) page for details.
@@ -131,9 +108,3 @@ Booster publishes the K1's models in [`booster_assets`](https://github.com/Boost
 | `K1_locomotion.urdf`    | URDF   | The same 22 joints, without the camera frames                                     |
 | `K1_22dof.xml`          | MuJoCo | The 22-joint model with an IMU site and orientation and gyro sensors on the trunk |
 | `K1_22dof_parallel.xml` | MuJoCo | Models the ankle drive motors and rods instead of two simple ankle joints         |
-
-## RoboCup
-
-The K1 is the robot of the Middle Division of RoboCup's Humanoid Soccer League. The league debuted at [RoboCup 2026](https://robocup.org/news/187) in Incheon, South Korea, formed by merging the Humanoid League and the Standard Platform League. Its three divisions, Small, Middle and Large, are split by robot size and weight. The Middle Division is the successor to the Standard Platform League, as every team in it [uses the same robot](https://www-live.dfki.de/en/web/news/robocup-2026-incheon).
-
-Booster makes a K1 RoboCup Edition, available through the [RoboCup Humanoid Robot Program](https://robocup.org/news/186).
