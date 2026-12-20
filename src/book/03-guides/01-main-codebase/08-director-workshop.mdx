@@ -32,7 +32,7 @@ A lot of the "what if this changes?" experiments below are driven by editing a m
 ./b edit config/Play.yaml
 ```
 
-This opens the copy inside the container using `nano` (save and exit with <kbd>CTRL</kbd> + <kbd>O</kbd> then <kbd>Enter</kbd>). Changes take effect immediately, but aren't persistent. Running `./b build` overwrites it with the contents of the local repository. 
+This opens the copy inside the container using `nano` (save and exit with <kbd>CTRL</kbd> + <kbd>O</kbd> then <kbd>Enter</kbd>). Changes take effect immediately, but aren't persistent. Running `./b build` overwrites it with the contents of the local repository.
 
 <Alert type='info'>
 
@@ -141,24 +141,24 @@ The module `Director/tests/` folder has an automated test for almost everything 
    }  // namespace module::director_workshop
    ```
 
-7. `Play` is the one non-Provider reaction that kicks everything else off, and the one you'll edit config for throughout this workshop. 
+7. `Play` is the one non-Provider reaction that kicks everything else off, and the one you'll edit config for throughout this workshop.
 
-    1. Add two configuration variables to the module: a boolean to enable/disable kicking, and an integer for the kick priority.
+   1. Add two configuration variables to the module: a boolean to enable/disable kicking, and an integer for the kick priority.
 
-    2. Fill in `Play.cpp`: 
-        
-        1. Emit a `Play` root task in the Configuration reaction. 
-        2. Make a `Provide<Play>` reaction with that emits `Walk` and `Kick` subtasks. Use the configuration variables to control whether `Kick` is emitted and at what priority. Emit `Walk` regardless of the configuration, at a priority of `10`.
+   2. Fill in `Play.cpp`:
 
-            ```cpp
-            emit<Task>(std::make_unique<Walk>(), 10);
-            if (cfg.kick_enabled) {
-                emit<Task>(std::make_unique<Kick>(), cfg.kick_priority);
-            }
-            ```
+      1. Emit a `Play` root task in the Configuration reaction.
+      2. Make a `Provide<Play>` reaction with that emits `Walk` and `Kick` subtasks. Use the configuration variables to control whether `Kick` is emitted and at what priority. Emit `Walk` regardless of the configuration, at a priority of `10`.
 
-        3. Add a log line to the `Provide<Play>` reaction so you can see when it runs.
-        4. Set `kick_priority` to `1` by default, and `kick_enabled` to `false`.
+         ```cpp
+         emit<Task>(std::make_unique<Walk>(), 10);
+         if (cfg.kick_enabled) {
+             emit<Task>(std::make_unique<Kick>(), cfg.kick_priority);
+         }
+         ```
+
+      3. Add a log line to the `Provide<Play>` reaction so you can see when it runs.
+      4. Set `kick_priority` to `1` by default, and `kick_enabled` to `false`.
 
 8. Create `roles/test/director_workshop.role`:
 
@@ -207,11 +207,11 @@ The two core ideas:
 
 A Task emitted from a reaction that is **not** itself a Provider is a **root Task**. A Task emitted from inside a Provider reaction is a **subtask**, and becomes a child of that Provider in the Director's graph.
 
-Look back at `Play.cpp`: 
+Look back at `Play.cpp`:
 
-- `Play` itself is emitted from the `on<Configuration>` reaction, which is not a Provider. So, `Play` is a **root Task**. 
-- `Walk` and `Kick`, emitted from inside `on<Provide<Play>>`, are **subtasks** of `Play`. 
-- `LegIK`, emitted from inside `on<Provide<Walk>>` and `on<Provide<Kick>>`, is in turn a subtask of whichever of those is currently in control. 
+- `Play` itself is emitted from the `on<Configuration>` reaction, which is not a Provider. So, `Play` is a **root Task**.
+- `Walk` and `Kick`, emitted from inside `on<Provide<Play>>`, are **subtasks** of `Play`.
+- `LegIK`, emitted from inside `on<Provide<Walk>>` and `on<Provide<Kick>>`, is in turn a subtask of whichever of those is currently in control.
 
 This is exactly the tree from the reference page's Director Graph example:
 
@@ -297,7 +297,7 @@ Rebuild, rerun, and toggle `kick_priority` between `1` and `20` in `Play.yaml` a
 <details>
 <summary>Answer</summary>
 
-The RunReason is `NEW_TASK` every time, whether or not the `owner` changes. A Provider cares about executing the Task given to it, not where that Task came from. 
+The RunReason is `NEW_TASK` every time, whether or not the `owner` changes. A Provider cares about executing the Task given to it, not where that Task came from.
 
 </details>
 
@@ -313,7 +313,7 @@ on<Provide<WalkMsg>, Uses<LegIK>>().then([this](const Uses<LegIK>& legs) {
 });
 ```
 
-Set `kick_priority: 20` again. 
+Set `kick_priority: 20` again.
 
 Predict what `run_state` `Walk` will report for `LegIK` while `Kick` has taken priority.
 
@@ -366,7 +366,7 @@ on<Provide<LegIK>>().then([this](const LegIK& leg_ik, const RunReason& reason) {
 });
 ```
 
-`LegIK` is re-run, not removed, when its children report `Done`. This happens twice, for two legs. Unconditionally emitting `LeftLeg` and `RightLeg` on every rerun re-triggers them even though nothing changed, which immediately re-reports `Done`, which reruns `LegIK` again, which re-emits them again... 
+`LegIK` is re-run, not removed, when its children report `Done`. This happens twice, for two legs. Unconditionally emitting `LeftLeg` and `RightLeg` on every rerun re-triggers them even though nothing changed, which immediately re-reports `Done`, which reruns `LegIK` again, which re-emits them again...
 
 `Continue` breaks that cycle: it tells the Director that nothing has changed, and the subtasks can be left as they were.
 
@@ -382,18 +382,18 @@ There are three Provider types for a given Task:
 - `Provide<T>` runs whenever the Task needs executing.
 - `Stop<T>` runs once, when the Provider group goes from having an active Task to having none.
 
-`Kick` is a good place to see this: 
+`Kick` is a good place to see this:
 
 1. Add to `Kick.cpp`:
 
-    ```cpp
-    on<Start<KickMsg>>().then([this] { log<INFO>("Kick started"); });
-    on<Stop<KickMsg>>().then([this] { log<INFO>("Kick stopped"); });
-    ```
+   ```cpp
+   on<Start<KickMsg>>().then([this] { log<INFO>("Kick started"); });
+   on<Stop<KickMsg>>().then([this] { log<INFO>("Kick stopped"); });
+   ```
 
-2. Rebuild. 
+2. Rebuild.
 
-3. With the role running, toggle `kick_enabled` between `false` and `true` in `Play.yaml` a couple of times. 
+3. With the role running, toggle `kick_enabled` between `false` and `true` in `Play.yaml` a couple of times.
 
 Predict the order `Kick started`, `Kick running` and `Kick stopped` will appear with each change.
 
@@ -422,28 +422,28 @@ Read the [Needs](/system/foundations/director#needs) and [When](/system/foundati
 
 1. Add `Needs<LegIK>` to `Kick.cpp`:
 
-    ```cpp
-    on<Provide<KickMsg>, Needs<LegIK>>().then([this] {
-    ```
+   ```cpp
+   on<Provide<KickMsg>, Needs<LegIK>>().then([this] {
+   ```
 
 2. `Walk.cpp` already declares `Uses<LegIK>` from an earlier section. Since `Needs<T>` extends `Uses<T>`, swap it out rather than adding both:
 
-    ```cpp
-    on<Provide<WalkMsg>, Needs<LegIK>>().then([this](const Uses<LegIK>& legs) {
-    ```
+   ```cpp
+   on<Provide<WalkMsg>, Needs<LegIK>>().then([this](const Uses<LegIK>& legs) {
+   ```
 
 3, Rebuild.
 
-4. Set `kick_enabled: true` and `kick_priority: 1`. 
+4. Set `kick_enabled: true` and `kick_priority: 1`.
 
 Predict what happens to `Kick running` now that `Kick` `Needs<LegIK>`, compared to how it behaved before.
 
 <details>
 <summary>Answer</summary>
 
-`Kick running` stops logging. 
+`Kick running` stops logging.
 
-Before `Needs`, `Kick`'s Provider ran regardless of whether it could take control of `LegIK`. The request was silently ignored. With `Needs<LegIK>`, `Kick` refuses to run at all unless it can take control. 
+Before `Needs`, `Kick`'s Provider ran regardless of whether it could take control of `LegIK`. The request was silently ignored. With `Needs<LegIK>`, `Kick` refuses to run at all unless it can take control.
 
 </details>
 
@@ -453,44 +453,44 @@ When there is more than one Provider for a Task type, these Provides form a **Pr
 
 1. Add an `Obstacles` enum to your `.proto` file:
 
-    ```protobuf
-    enum Obstacles {
-        FEW  = 0;
-        MANY = 1;
-    }
-    ```
+   ```protobuf
+   enum Obstacles {
+       FEW  = 0;
+       MANY = 1;
+   }
+   ```
 
-2. Add an `obstacles` field to `Play`'s config. 
+2. Add an `obstacles` field to `Play`'s config.
 
 3. Emit `Obstacles` from `Provide<PlayMsg>`. Make sure to emit this normally, rather than as a Task.
 
 4. Generate a module, `CautiousWalk`.
 
-    ```bash
-    ./b module generate director_workshop/CautiousWalk --director
-    ```
+   ```bash
+   ./b module generate director_workshop/CautiousWalk --director
+   ```
 
 5. Add a Provider for `Walk` in `CautiousWalk`, gated by `When`:
 
-    ```cpp
-    on<Provide<Walk>, When<Obstacles, std::equal_to, Obstacles::MANY>>().then([this] {
-        log<INFO>("Cautious walk running");
-        emit<Task>(std::make_unique<LegIK>("cautious walk"));
-    });
-    ```
+   ```cpp
+   on<Provide<Walk>, When<Obstacles, std::equal_to, Obstacles::MANY>>().then([this] {
+       log<INFO>("Cautious walk running");
+       emit<Task>(std::make_unique<LegIK>("cautious walk"));
+   });
+   ```
 
-6. Add `director_workshop::CautiousWalk` to your role file. Make sure it is listed before `director_workshop::Walk`. `Walk` and `CautiousWalk` now form a Provider group.  
+6. Add `director_workshop::CautiousWalk` to your role file. Make sure it is listed before `director_workshop::Walk`. `Walk` and `CautiousWalk` now form a Provider group.
 
-7. Reconfigure and rebuild. 
+7. Reconfigure and rebuild.
 
-8. Set `kick_enabled` to `false` so that we can concentrate on the walk. 
+8. Set `kick_enabled` to `false` so that we can concentrate on the walk.
 
 Predict which of `Walk running` / `Cautious walk running` you'll see when you set `obstacles: FEW` and `obstacles: MANY`.
 
 <details>
 <summary>Answer</summary>
 
-1. `FEW`: only `Walk running`, as `CautiousWalk`'s condition fails. 
+1. `FEW`: only `Walk running`, as `CautiousWalk`'s condition fails.
 
 2. `MANY`: `cautious walk running`. When more than one Provider in a group can run, the one whose reactor was constructed first runs. CautiousWalk is listed first in the role file, so it is constructed first.
 
@@ -502,7 +502,7 @@ Both `CautiousWalk` (condition met) and `Walk` (no condition) are simultaneously
 
 Read the [Wait Tasks](/system/foundations/director#wait-tasks) section of the Director page.
 
-So far `LeftLeg` and `RightLeg` have reported `Done` instantly, which isn't realistic. A real leg Provider would request the movement once, `Wait` until it is finished, then emit `Done`. 
+So far `LeftLeg` and `RightLeg` have reported `Done` instantly, which isn't realistic. A real leg Provider would request the movement once, `Wait` until it is finished, then emit `Done`.
 
 1. Update both Providers to request a roughly one second `Wait`.
 2. Use `RunReason` to determine whether there is a new request or a return from `Wait`.
@@ -535,9 +535,9 @@ Add a `GetUp` skill that always takes control.
 3. Emit `GetUp` as a **root Task** at a very high priority (say `1000`) when `fallen` is true, and remove it with `nullptr` when `fallen` is false.
 4. Add `Needs<LegIK>` to the GetUp Provider reaction
 5. Add `Start`/`Stop` logging in the GetUp module for the GetUp Provider.
-6. Add the `GetUp` module to your role file. 
+6. Add the `GetUp` module to your role file.
 7. Configure, build and run.
-8. With the role running and `Walk` and/or `Kick` already controlling `LegIK`, set `fallen: true`. Confirm that the GetUp Provider takes control of the legs, regardless of what `kick_priority` or `obstacles` are set to. 
+8. With the role running and `Walk` and/or `Kick` already controlling `LegIK`, set `fallen: true`. Confirm that the GetUp Provider takes control of the legs, regardless of what `kick_priority` or `obstacles` are set to.
 9. Set `fallen: false` again and confirm control returns to whichever of `Walk`/`Kick`/`CautiousWalk` should have it.
 
 If you can explain exactly which Director rule causes each log line you see while toggling `fallen`, you have developed a good understanding of the Director's behavior.
