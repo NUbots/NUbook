@@ -3,8 +3,7 @@ import PropTypes from 'prop-types'
 import { useStaticQuery, graphql } from 'gatsby'
 
 /**
- * Page title and meta tags. Render this from a page's `Head` export
- * (see https://www.gatsbyjs.com/docs/reference/built-in-components/gatsby-head/).
+ * Page title and meta tags, for use in a page's `Head` export (see https://www.gatsbyjs.com/docs/reference/built-in-components/gatsby-head/).
  */
 function SEO({ description, keywords = [], title, noIndex = false }) {
   const { site } = useStaticQuery(graphql`

@@ -1,7 +1,5 @@
 /**
- * A remark plugin that renames `<cite>` JSX elements in MDX to `<Cite>`, so that they are
- * rendered with our custom Cite component. MDX 2 only swaps elements generated from Markdown
- * syntax for provider components, not lowercase JSX elements written directly in the MDX.
+ * This is a remark plugin that renames `<cite>` elements in MDX to `<Cite>`, so they are rendered with our Cite component. MDX only replaces elements created from Markdown syntax with provider components, not elements written as JSX.
  */
 export default function remarkCiteComponent() {
   return (tree) => {

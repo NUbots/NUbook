@@ -14,8 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const config = {
   // Deployment path on Github Pages (matches repo name)
   pathPrefix: '/NUbook',
-  // Accept page paths with or without a trailing slash, as page slugs and links use both
-  // (Gatsby 5 defaults to 'always', which makes links without one redirect or reload the page)
+  // Page slugs and links are written both with and without a trailing slash
   trailingSlash: 'ignore',
   siteMetadata: {
     title: 'NUbook',

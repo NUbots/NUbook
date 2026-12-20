@@ -32,9 +32,7 @@ exports.onCreateNode = async (
 }
 
 /**
- * Add the `nubookMenu` root query field, which gives the NUbook menu (sections,
- * chapters and pages) built from all MDX pages. Components get it with the
- * `useMenu()` hook, as a static query whose result is shared by all pages.
+ * Add the `nubookMenu` query field, which gives the NUbook menu (sections, chapters and pages) built from all MDX pages. Components get it with the `useMenu()` hook.
  */
 exports.createResolvers = ({ createResolvers }) => {
   createResolvers({

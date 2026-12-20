@@ -3,9 +3,7 @@
 const visit = require('unist-util-visit')
 
 /**
- * This is a gatsby-remark plugin that removes the `children` key from raw HTML nodes when it's set
- * to `undefined`. Some plugins (like @josephuspaye/gatsby-remark-graphviz) create HTML nodes this
- * way, which breaks compilation with MDX 2 in gatsby-plugin-mdx. Must run after those plugins.
+ * This is a gatsby-remark plugin that removes `children: undefined` from HTML nodes, which gatsby-plugin-mdx can't compile. Some plugins (like gatsby-remark-graphviz) create HTML nodes this way, so this must run after them.
  */
 module.exports = function remarkFixHtmlNodes({ markdownAST }) {
   visit(markdownAST, 'html', (node) => {

@@ -15,8 +15,7 @@ const defaultSectionIconPath = path.join(
 )
 
 /**
- * Create the NUbook menu (sections, chapters and pages) from the given MDX nodes,
- * which must be sorted by file path.
+ * Create the NUbook menu (sections, chapters and pages) from the given MDX nodes, which must be sorted by file path.
  */
 exports.createMenu = function createMenu(mdxNodes) {
   const menu = []
@@ -56,8 +55,7 @@ exports.sortByFilePath = function sortByFilePath(mdxNodes) {
 }
 
 /**
- * Get the section in the given menu that the given node belongs to,
- * or create a new section if not found.
+ * Get the section in the given menu that the given node belongs to, or create a new section if not found.
  */
 function findOrCreateSection(menu, node) {
   const section = menu.find(
@@ -97,8 +95,7 @@ function getSectionRoot(fileAbsolutePath) {
 }
 
 /**
- * Get the chapter in the given section that the given node belongs to,
- * or create a new chapter if not found.
+ * Get the chapter in the given section that the given node belongs to, or create a new chapter if not found.
  */
 function findOrCreateChapter(section, node) {
   const chapter = section.chapters.find(

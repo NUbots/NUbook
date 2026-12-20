@@ -12,7 +12,7 @@ const getLinkProps = ({ isCurrent }) => {
 }
 
 const Menu = ({ menu, currentSection, open, isHome }) => {
-  // Stop the page behind the menu from scrolling while the menu is open
+  // Stop the page from scrolling behind the open menu
   useEffect(() => {
     document.body.classList.toggle('overflow-y-hidden', open)
     return () => document.body.classList.remove('overflow-y-hidden')

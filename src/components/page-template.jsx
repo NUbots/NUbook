@@ -86,8 +86,7 @@ PageHead.propTypes = {
   data: PageTemplate.propTypes.data,
 }
 
-// Gatsby strips the `Head` export from some bundles, so it must not be referenced
-// anywhere else in this file (e.g. by assigning `Head.propTypes`)
+// Gatsby removes the `Head` export from some bundles, so don't reference `Head` elsewhere in this file
 export const Head = (props) => <PageHead {...props} />
 
 export const query = graphql`

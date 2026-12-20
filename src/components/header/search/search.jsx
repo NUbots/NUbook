@@ -285,13 +285,10 @@ function updateResults(modal) {
   }
 }
 
-// The modal, created once and kept for the life of the page. Pagefind opens the first modal
-// registered with it and never forgets one, so a new modal for each page navigation (when the
-// header remounts) would leave the trigger trying to open a modal that's no longer in the page.
+// The search modal is shared by all pages, as Pagefind always uses the first modal registered with it
 let modal = null
 
-// Creates the modal in <body> if it doesn't exist yet. As a modal <dialog>, it's shown on top
-// of the page wherever it is in the document.
+// Creates the search modal in <body> if it doesn't exist yet
 function ensureModal() {
   if (modal) return modal
 
@@ -330,12 +327,7 @@ function ensureModal() {
 const Search = () => {
   const triggerRef = useRef(null)
 
-  // Pagefind's web components mutate their own children as soon as they're
-  // upgraded (e.g. pagefind-modal adds an internal <dialog>). If React
-  // renders them via JSX, that mutation happens before/during hydration and
-  // React "corrects" it by tearing the mutated children back out, breaking
-  // them. So they're created imperatively after hydration: the trigger in an
-  // empty wrapper div that React never diffs into, and the modal in <body>.
+  // Pagefind's web components mutate their own children as soon as they're upgraded (e.g. pagefind-modal adds an internal <dialog>). If React renders them via JSX, that mutation happens before/during hydration and React "corrects" it by tearing the mutated children back out, breaking the modal. So they're mounted imperatively after hydration has already settled, with the trigger in an empty wrapper div that React never diffs into.
   useEffect(() => {
     ensureModal()
 

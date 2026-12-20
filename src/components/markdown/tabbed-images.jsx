@@ -6,7 +6,7 @@ import * as style from './tabbed-images.module.css'
 const TabbedImages = (props) => {
   const [currentTab, setCurrentTab] = useState(0)
 
-  // Ignore whitespace (e.g. newlines between images), which MDX passes through as string children
+  // Only keep elements, as MDX also passes the whitespace between images as children
   const children = React.Children.toArray(props.children).filter((child) =>
     React.isValidElement(child)
   )
