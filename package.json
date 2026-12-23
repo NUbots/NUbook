@@ -54,6 +54,7 @@
     "stylelint": "^13.6.1",
     "stylelint-config-standard": "^22.0.0",
     "tailwindcss": "^2.2.7",
+    "three": "0.147.0",
     "webpack": "^5.73.0"
   },
   "license": "MIT",
