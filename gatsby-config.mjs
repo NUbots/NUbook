@@ -1,10 +1,21 @@
 /*eslint-env node*/
 
-const path = require('path')
+import path from 'path'
+import { fileURLToPath } from 'url'
+import remarkUnwrapImages from 'remark-unwrap-images'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import remarkGfm from 'remark-gfm'
 
-module.exports = {
+import remarkCiteComponent from './build-plugins/remark-cite-component.mjs'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const config = {
   // Deployment path on Github Pages (matches repo name)
   pathPrefix: '/NUbook',
+  // Page slugs and links are written both with and without a trailing slash
+  trailingSlash: 'ignore',
   siteMetadata: {
     title: 'NUbook',
     description: 'The NUbots team handbook.',
@@ -50,19 +61,20 @@ module.exports = {
       resolve: 'gatsby-plugin-mdx',
       options: {
         extensions: ['.mdx', '.md'],
-        defaultLayouts: {
-          default: `${__dirname}/src/components/layout/layout.jsx`,
+        mdxOptions: {
+          remarkPlugins: [
+            remarkGfm,
+            remarkUnwrapImages,
+            remarkMath,
+            remarkCiteComponent,
+          ],
+          rehypePlugins: [[rehypeKatex, { strict: false }]],
         },
-        remarkPlugins: [
-          require('remark-unwrap-images'),
-          require('remark-math'),
-        ],
-        rehypePlugins: [[require('rehype-katex'), { strict: false }]],
         gatsbyRemarkPlugins: [
           {
             resolve: path.join(
               __dirname,
-              './build-plugins/remark-absolute-image-src.js'
+              './build-plugins/remark-absolute-image-src'
             ),
           },
           {
@@ -77,6 +89,13 @@ module.exports = {
               generateAriaDescription: true,
             },
           },
+          {
+            // Must come after gatsby-remark-graphviz
+            resolve: path.join(
+              __dirname,
+              './build-plugins/remark-fix-html-nodes'
+            ),
+          },
           'gatsby-remark-copy-linked-files',
           {
             resolve: 'gatsby-remark-autolink-headers',
@@ -88,7 +107,6 @@ module.exports = {
         ],
       },
     },
-    'gatsby-plugin-react-helmet',
     'gatsby-plugin-postcss',
     {
       resolve: 'gatsby-plugin-react-svg',
@@ -122,12 +140,14 @@ module.exports = {
             }
             allFile(filter: {extension: {eq: "mdx"}}) {
               nodes {
+                absolutePath
                 modifiedTime
               }
             }
-            allSitePage(filter: {context: {hidden: {ne: true}}}) {
+            allSitePage {
               nodes {
                 path
+                pageContext
               }
             }
           }
@@ -140,23 +160,32 @@ module.exports = {
           for (const file of allFile.nodes) {
             lastModified[file.absolutePath] = file.modifiedTime
           }
-          return allSitePage.nodes.map((node) => {
-            return {
-              ...node,
-              url: `${site.siteMetadata.siteUrl}${node.path}`,
-              lastModified: lastModified[node.fileAbsolutePath],
-            }
-          })
+          return allSitePage.nodes
+            .filter((node) => !node.pageContext?.hidden)
+            .map((node) => {
+              const mdxPath = node.pageContext?.mdxPath
+              return {
+                path: node.path,
+                url: `${site.siteMetadata.siteUrl}${node.path}`,
+                lastModified: mdxPath
+                  ? lastModified[path.join(__dirname, mdxPath)]
+                  : undefined,
+              }
+            })
         },
         filterPages: () => true,
         serialize: (page) => ({
           url: page.url,
-          lastmod: toW3CString(page.lastModified),
+          lastmod: page.lastModified
+            ? toW3CString(page.lastModified)
+            : undefined,
         }),
       },
     },
   ],
 }
+
+export default config
 
 // Convert the given date string to a string in the W3C datetime format (yyyy-mm-ddThh:ii:ss+zz:zz).
 // Adapted from https://gist.github.com/tristanlins/6585391

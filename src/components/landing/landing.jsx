@@ -1,5 +1,4 @@
 import React from 'react'
-import PropTypes from 'prop-types'
 
 import Footer from '../../components/footer/footer'
 import Header from '../../components/header/header'
@@ -13,16 +12,12 @@ import IconHandshake from './promo-card/icon-handshake.svg'
 import PromoCard from './promo-card/promo-card'
 
 import Book from './book/book'
+import { useMenu } from '../use-menu'
 
-const LandingPage = (props) => {
-  const { menu } = props.pageContext
+const LandingPage = () => {
+  const menu = useMenu()
   return (
     <>
-      <SEO
-        title='NUbots: Robotics Research at the University of Newcastle'
-        description='NUbook is the NUbots team documentation and handbook. It contains information about the team, our areas of research, publications, and team history; a description of our hardware, software systems and related tools; as well as guides on contributing to NUbots.'
-      />
-
       <Header
         menu={menu}
         currentSection={menu.filter((section) => !section.hidden)[0]}
@@ -100,8 +95,11 @@ const LandingPage = (props) => {
   )
 }
 
-LandingPage.propTypes = {
-  pageContext: PropTypes.object.isRequired,
-}
-
 export default LandingPage
+
+export const Head = () => (
+  <SEO
+    title='NUbots: Robotics Research at the University of Newcastle'
+    description='NUbook is the NUbots team documentation and handbook. It contains information about the team, our areas of research, publications, and team history; a description of our hardware, software systems and related tools; as well as guides on contributing to NUbots.'
+  />
+)

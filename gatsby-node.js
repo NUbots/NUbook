@@ -1,21 +1,11 @@
 /*eslint-env node */
 /*eslint-env es6 */
 
-const fs = require('fs')
 const path = require('path')
 
 const nubookBibliography = require('./build-plugins/gatsby-transformer-nubook-bibliography/transformer.js')
 const nubookContributionsPlugin = require('./build-plugins/gatsby-transformer-nubook-contributions')
-
-const menu = []
-const createdPages = new Set()
-const defaultSectionIconPath = path.join(
-  __dirname,
-  'src',
-  'components',
-  'sidebar',
-  'default-icon.svg'
-)
+const { createMenu, sortByFilePath } = require('./build-plugins/nubook-menu')
 
 /**
  * Entry point for NUbook-specific GraphQL data extension and customisation.
@@ -42,43 +32,43 @@ exports.onCreateNode = async (
 }
 
 /**
+ * Add the `nubookMenu` query field, which gives the NUbook menu (sections, chapters and pages) built from all MDX pages. Components get it with the `useMenu()` hook.
+ */
+exports.createResolvers = ({ createResolvers }) => {
+  createResolvers({
+    Query: {
+      nubookMenu: {
+        type: 'JSON',
+        resolve: async (source, args, context) => {
+          const { entries } = await context.nodeModel.findAll({ type: 'Mdx' })
+          return createMenu(sortByFilePath(Array.from(entries)))
+        },
+      },
+    },
+  })
+}
+
+/**
  * Create the site pages from MDX files in /src/book
  */
 exports.createPages = async ({ graphql, actions, reporter }) => {
-  // Get the MDX pages sorted by file path (this is why we have the numeric prefixes)
+  // Get the MDX pages
   const mdxResults = await graphql(`
     query {
-      allMdx(sort: { fields: fileAbsolutePath }) {
-        edges {
-          node {
-            id
-            fileAbsolutePath
-            frontmatter {
-              section
-              chapter
-              title
-              slug
-              references
-              hidden
-            }
+      allMdx {
+        nodes {
+          id
+          internal {
+            contentFilePath
           }
-          next {
-            frontmatter {
-              chapter
-              title
-              description
-              slug
-              hidden
-            }
-          }
-          previous {
-            frontmatter {
-              chapter
-              title
-              description
-              slug
-              hidden
-            }
+          frontmatter {
+            section
+            chapter
+            title
+            description
+            slug
+            references
+            hidden
           }
         }
       }
@@ -96,33 +86,17 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
   // (relative to src/book), and the values are the bibliography content
   const allBibliographies = await getAllBibliographies(graphql, reporter)
 
-  // Get all MDX files
-  const posts = mdxResults.data.allMdx.edges
-
-  // Populate the menu
-  posts
-    .filter(({ node }) => {
-      return !createdPages.has(node.fileAbsolutePath)
-    })
-    .forEach(({ node }) => {
-      const section = findOrCreateSection(menu, node)
-      const chapter = findOrCreateChapter(section, node)
-
-      chapter.pages.push({
-        title: node.frontmatter.title,
-        slug: node.frontmatter.slug,
-        hidden: node.frontmatter.hidden,
-      })
-    })
-
-  // Hide sections and chapters in the menu if all their content is hidden
-  menu.forEach((section) => {
-    section.chapters.forEach((chapter) => {
-      chapter.hidden = chapter.pages.every((page) => page.hidden)
-    })
-
-    section.hidden = section.chapters.every((chapter) => chapter.hidden)
-  })
+  // Get all MDX files, sorted by file path (this is why we have the numeric prefixes)
+  const posts = sortByFilePath(mdxResults.data.allMdx.nodes)
+    .map((node) => ({
+      ...node,
+      fileAbsolutePath: node.internal.contentFilePath,
+    }))
+    .map((node, index, nodes) => ({
+      node,
+      next: nodes[index + 1] ?? null,
+      previous: nodes[index - 1] ?? null,
+    }))
 
   const templatePath = path.resolve('./src/components/page-template.jsx')
 
@@ -135,7 +109,7 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
 
     actions.createPage({
       path: node.frontmatter.slug,
-      component: templatePath,
+      component: `${templatePath}?__contentFilePath=${node.fileAbsolutePath}`,
       context: {
         mdxPath: path
           .relative(__dirname, node.fileAbsolutePath)
@@ -144,35 +118,11 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
         id: node.id,
         next: nextPage ? nextPage.frontmatter : null,
         previous: previousPage ? previousPage.frontmatter : null,
-        menu,
         references: bibliography,
         hidden: node.frontmatter.hidden,
       },
     })
-
-    createdPages.add(node.fileAbsolutePath)
   })
-}
-
-/**
- * Pass the menu through context to the landing page.
- */
-exports.onCreatePage = ({ page, actions }) => {
-  if (page.path === '/') {
-    const { createPage, deletePage } = actions
-
-    // Delete the Gatsby-generated landing page
-    deletePage(page)
-
-    // Create a replacement page with the menu
-    createPage({
-      ...page,
-      context: {
-        ...page.context,
-        menu,
-      },
-    })
-  }
 }
 
 /**
@@ -247,77 +197,6 @@ function getBibliographyForPage(allBibliographies, pageNode) {
   const [, bibFileRelative] = bibFilePath.split('src/book/')
 
   return allBibliographies[bibFileRelative] ?? null
-}
-
-/**
- * Get the section in the given menu that the given node belongs to,
- * or create a new section if not found.
- */
-function findOrCreateSection(menu, node) {
-  const section = menu.find(
-    (section) => section.title === node.frontmatter.section
-  )
-
-  if (section) {
-    return section
-  }
-
-  const sectionRoot = getSectionRoot(node.fileAbsolutePath)
-  const sectionIconPath = path.join(sectionRoot, 'icon.svg')
-  const hasSectionIcon = fs.existsSync(sectionIconPath)
-  const fallbackIcon = fs.existsSync(defaultSectionIconPath)
-    ? fs.readFileSync(defaultSectionIconPath, 'utf8')
-    : null
-
-  const newSection = {
-    title: node.frontmatter.section,
-    slug: node.frontmatter.slug,
-    chapters: [],
-    iconSvg: hasSectionIcon
-      ? fs.readFileSync(sectionIconPath, 'utf8')
-      : fallbackIcon,
-  }
-
-  menu.push(newSection)
-
-  return newSection
-}
-
-/**
- * Get the top-level section directory for the given MDX file.
- */
-function getSectionRoot(fileAbsolutePath) {
-  const relativePath = path.relative(
-    path.join(__dirname, 'src', 'book'),
-    fileAbsolutePath
-  )
-  const [sectionFolder] = relativePath.split(path.sep)
-
-  return path.join(__dirname, 'src', 'book', sectionFolder)
-}
-
-/**
- * Get the chapter in the given section that the given node belongs to,
- * or create a new chapter if not found.
- */
-function findOrCreateChapter(section, node) {
-  const chapter = section.chapters.find(
-    (chapter) => chapter.title === node.frontmatter.chapter
-  )
-
-  if (chapter) {
-    return chapter
-  }
-
-  const newChapter = {
-    title: node.frontmatter.chapter,
-    slug: node.frontmatter.slug,
-    pages: [],
-  }
-
-  section.chapters.push(newChapter)
-
-  return newChapter
 }
 
 /**

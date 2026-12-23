@@ -285,75 +285,64 @@ function updateResults(modal) {
   }
 }
 
+// The search modal is shared by all pages, as Pagefind always uses the first modal registered with it
+let modal = null
+
+// Creates the search modal in <body> if it doesn't exist yet
+function ensureModal() {
+  if (modal) return modal
+
+  modal = document.createElement('pagefind-modal')
+  modal.setAttribute('reset-on-close', '')
+  modal.innerHTML = MODAL_CONTENT
+  document.body.appendChild(modal)
+
+  customElements
+    .whenDefined('pagefind-modal')
+    .then(() => customiseResults(getInstance()))
+
+  const observer = new MutationObserver(() => updateResults(modal))
+  observer.observe(modal, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ['data-pf-selected'],
+  })
+
+  modal.addEventListener('click', (event) => {
+    if (event.target.closest('.pf-modal-close')) modal.close()
+  })
+
+  // Enter in the search input opens the active hit
+  modal.addEventListener('keydown', (event) => {
+    const active = modal.querySelector('[data-nb-active]')
+    if (event.key === 'Enter' && event.target.matches('.pf-input') && active) {
+      event.preventDefault()
+      active.click()
+    }
+  })
+
+  return modal
+}
+
 const Search = () => {
   const triggerRef = useRef(null)
-  const modalRef = useRef(null)
 
-  // Pagefind's web components mutate their own children as soon as they're
-  // upgraded (e.g. pagefind-modal adds an internal <dialog>). If React
-  // renders them via JSX, that mutation happens before/during hydration and
-  // React "corrects" it by tearing the mutated children back out, breaking
-  // the modal. So they're mounted imperatively into empty wrapper divs that
-  // React never diffs into, after hydration has already settled.
+  // Pagefind's web components mutate their own children as soon as they're upgraded (e.g. pagefind-modal adds an internal <dialog>). If React renders them via JSX, that mutation happens before/during hydration and React "corrects" it by tearing the mutated children back out, breaking the modal. So they're mounted imperatively after hydration has already settled, with the trigger in an empty wrapper div that React never diffs into.
   useEffect(() => {
-    const triggerEl = triggerRef.current
-    const modalEl = modalRef.current
+    ensureModal()
 
+    const triggerEl = triggerRef.current
     const trigger = document.createElement('pagefind-modal-trigger')
     trigger.setAttribute('placeholder', 'Search')
     trigger.setAttribute('shortcut', 'mod+k')
     triggerEl.appendChild(trigger)
 
-    const modal = document.createElement('pagefind-modal')
-    modal.setAttribute('reset-on-close', '')
-    modal.innerHTML = MODAL_CONTENT
-    modalEl.appendChild(modal)
-
-    customElements
-      .whenDefined('pagefind-modal')
-      .then(() => customiseResults(getInstance()))
-
-    const observer = new MutationObserver(() => updateResults(modal))
-    observer.observe(modal, {
-      subtree: true,
-      childList: true,
-      attributeFilter: ['data-pf-selected'],
-    })
-
-    const onClick = (event) => {
-      if (event.target.closest('.pf-modal-close')) modal.close()
-    }
-    modal.addEventListener('click', onClick)
-
-    // Enter in the search input opens the active hit
-    const onKeyDown = (event) => {
-      const active = modal.querySelector('[data-nb-active]')
-      if (
-        event.key === 'Enter' &&
-        event.target.matches('.pf-input') &&
-        active
-      ) {
-        event.preventDefault()
-        active.click()
-      }
-    }
-    modal.addEventListener('keydown', onKeyDown)
-
     return () => {
-      observer.disconnect()
-      modal.removeEventListener('click', onClick)
-      modal.removeEventListener('keydown', onKeyDown)
       triggerEl.removeChild(trigger)
-      modalEl.removeChild(modal)
     }
   }, [])
 
-  return (
-    <>
-      <div ref={triggerRef} />
-      <div ref={modalRef} />
-    </>
-  )
+  return <div ref={triggerRef} />
 }
 
 export default Search

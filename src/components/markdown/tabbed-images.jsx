@@ -3,8 +3,13 @@ import PropTypes from 'prop-types'
 
 import * as style from './tabbed-images.module.css'
 
-const TabbedImages = ({ children }) => {
+const TabbedImages = (props) => {
   const [currentTab, setCurrentTab] = useState(0)
+
+  // Only keep elements, as MDX also passes the whitespace between images as children
+  const children = React.Children.toArray(props.children).filter((child) =>
+    React.isValidElement(child)
+  )
 
   return (
     <div className={style.tabbedImages}>
